@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rádio além do Wi‑Fi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, calm and technical
+   IDEA a metro map: each lesson is a station on one red line (same system as "Redes em movimento")
+   PICTURE live plots of waves, spectra and radio scenes, drawn large
+   COLOUR white / night ground, metro red line, blue cable, green radio, amber frames
+   TYPE Figtree 800 + Figtree
+   LAYOUT laptop: picture left (~64%), controls + steps + live state right; phone: title, picture, controls, steps */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#4f5661,#a6afbb);--soft:light-dark(#f2f4f7,#171c24);--card:light-dark(#fff,#1d232c);--line:light-dark(#dde1e6,#2b323d);--red:#e6261f;--blue:light-dark(#0a5cff,#4d8dff);--green:light-dark(#00a05a,#22c27c);--amber:#ffb400}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.top{padding-top:clamp(22px,3vw,40px)}
+h1{font:800 clamp(32px,4.4vw,48px)/1.05 Figtree,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.sub{margin:0;color:var(--mute);max-width:62ch}
+.metro{display:flex;overflow-x:auto;padding:14px max(5vw,16px) 6px;scrollbar-width:thin}
+.metro button{flex:1 0 140px;position:relative;background:none;border:0;padding:38px 4px 10px;font-family:inherit;font-weight:700;font-size:15px;line-height:1.2;color:var(--mute);cursor:pointer;min-height:44px}
+.metro button::before{content:"";position:absolute;left:0;right:0;top:15px;height:8px;background:var(--red)}
+.metro button:first-child::before{left:50%}
+.metro button:last-child::before{right:50%}
+.metro button::after{content:"";position:absolute;left:50%;top:7px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--bg);border:4px solid var(--ink)}
+.metro button[aria-current=true]{color:var(--ink)}
+.metro button[aria-current=true]::after{background:var(--ink);box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--red)}
+.metro button:focus-visible{outline:3px solid var(--blue);outline-offset:-3px;border-radius:8px}
+.stage{padding-top:18px;padding-bottom:clamp(28px,4vw,56px)}
+.head h2{font:800 clamp(26px,3.2vw,38px)/1.08 Figtree,sans-serif;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+.head p{margin:0 0 18px;max-width:72ch;color:var(--mute);font-size:17px}
+.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:28px;align-items:start}
+.fig{position:relative;height:clamp(360px,46vw,560px);background:var(--soft);border-radius:16px;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.b{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:700 15px Figtree,sans-serif;cursor:pointer}
+.b.main{background:var(--ink);color:var(--bg);min-width:120px}
+.b[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.b:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#seek{flex:1 1 160px;accent-color:var(--red);height:44px;margin:0}
+.spd{display:flex;gap:4px}
+.spd .b{padding:0 12px;min-width:54px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mute)}
+.lg{display:inline-block;width:22px;height:14px;border-radius:3px;vertical-align:middle;margin-right:6px}
+.opts{margin:0 0 16px;padding:14px 16px;border-radius:12px;border:2px solid var(--line)}
+.opts:empty{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.seg .b{padding:0 12px}
+.rg{display:flex;justify-content:space-between;font-weight:600;font-size:15px;margin-top:4px}
+.opts input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--red)}
+.steps{list-style:none;margin:0;padding:0}
+.steps button{display:block;width:100%;text-align:left;background:none;border:0;border-left:4px solid var(--line);padding:10px 10px 10px 16px;color:var(--mute);font:15px/1.45 Figtree,sans-serif;cursor:pointer;min-height:44px}
+.steps button.on{color:var(--ink);border-left-color:var(--red);background:var(--soft);font-weight:600}
+.steps button:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.status{margin-top:18px;padding:16px;border-radius:12px;background:var(--soft)}
+.status:empty{display:none}
+h3{font:800 17px/1.25 Figtree,sans-serif;margin:0 0 8px}
+.kv{display:flex;justify-content:space-between;gap:12px;margin:4px 0;font-size:15px}
+.kv b{font-variant-numeric:tabular-nums;text-align:right}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.chk{list-style:none;margin:0 0 10px;padding:0;font-size:15px;color:var(--mute)}
+.chk li.ok{color:var(--ink);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:700}
+tr.hl td{background:color-mix(in srgb,var(--amber) 35%,transparent);font-weight:700}
+.chan{position:relative;height:30px;background:var(--line);border-radius:6px;margin:10px 0 6px;overflow:hidden;display:flex}
+.chan span{display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700}
+.extra{margin-top:18px;font-size:15px}
+.extra:empty{display:none}
+.extra ul{margin:0;padding-left:20px}
+.extra li{margin:4px 0}
+.scroll{overflow-x:auto}
+.dev{fill:var(--card);stroke:var(--ink);stroke-width:2.5}
+.scr{fill:color-mix(in srgb,var(--blue) 22%,var(--card))}
+.ink{fill:var(--ink)}
+.port,.led{fill:var(--green)}
+.ant{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.arc{fill:none;stroke:var(--green);stroke-width:3;stroke-linecap:round}
+.halo{fill:color-mix(in srgb,var(--amber) 28%,transparent);stroke:var(--amber);stroke-width:2.5}
+.air{stroke:var(--green);stroke-width:3;stroke-dasharray:2 10;stroke-linecap:round}
+.air.on{stroke:var(--amber)}
+.axis{stroke:var(--line);stroke-width:1.5}
+.ref{fill:none;stroke:var(--mute);stroke-width:1.5;stroke-dasharray:5 5;opacity:.7}
+.rng{fill:color-mix(in srgb,var(--blue) 6%,transparent);stroke:var(--mute);stroke-width:1.5;stroke-dasharray:6 6}
+svg text{paint-order:stroke;stroke:var(--soft);stroke-width:4px;stroke-linejoin:round}
+.lbl{font:600 14px Figtree,sans-serif;fill:var(--ink)}
+.lbl.sm{font-size:13px}
+svg .pt{stroke:none;font:700 13px Figtree,sans-serif}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{height:380px}.head p{font-size:16px}table{font-size:13px}th,td{padding:6px 4px}}
+
+.wire{stroke:var(--blue);stroke-width:6;stroke-linecap:round}
+.wire.thin{stroke:var(--red);stroke-width:2.5}
+.wire.on{stroke:var(--amber)}
+.scrbad{fill:color-mix(in srgb,var(--red) 35%,var(--card))}
+.ledbad{fill:var(--red)}
+.meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:4px 0 8px}
+.meter i{display:block;height:100%;background:var(--amber)}
+.more{padding-bottom:40px}
+.more ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:10px}
+.more a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--ink);color:var(--ink);font-weight:700;text-decoration:none}
+.more a:hover{background:var(--soft)}
+</style>
+</head>
+<body>
+<header class="band top">
+<h1>Rádio além do Wi‑Fi</h1>
+<p class="sub">Propagação das ondas, espalhamento espectral, Bluetooth, telefonia celular e satélites. Escolha uma estação, pause quando quiser e clique em um passo para pular até ele.</p>
+</header>
+<nav class="metro" id="nav" aria-label="Animações"></nav>
+<main class="band stage">
+<div class="head"><h2 id="sTitle"></h2><p id="sLead"></p></div>
+<div class="grid">
+<div>
+<div class="fig" id="fig"><svg id="stage" role="img" aria-label=""></svg></div>
+<div class="ctrl">
+<button class="b main" id="play" type="button">Pausar</button>
+<button class="b" id="restart" type="button">Recomeçar</button>
+<input type="range" id="seek" min="0" max="10" step="0.01" value="0" aria-label="Posição na animação">
+<div class="spd" id="spd"><button class="b" type="button" data-v="0.5" aria-pressed="false">0,5×</button><button class="b" type="button" data-v="1" aria-pressed="true">1×</button><button class="b" type="button" data-v="2" aria-pressed="false">2×</button></div>
+</div>
+</div>
+<aside>
+<div class="opts" id="opts"></div>
+<ol class="steps" id="steps"></ol>
+<div class="status" id="status"></div>
+<div class="extra" id="extra"></div>
+</aside>
+</div>
+</main>
+<footer class="band more"><h3>Outras páginas da série</h3><ul><li><a href="https://claude.ai/artifact/BYampYs2BTHMCcpx3395eT">Redes em movimento</a></li><li><a href="https://claude.ai/artifact/SF7ivZEwWnheht5vCoTgAu">Wi‑Fi por dentro</a></li><li><a href="https://claude.ai/artifact/N2TRKpzcHD9twbTC1vWQ35">Wi‑Fi: operação e segurança</a></li></ul></footer>
+<script>
+{
+// ---------- state ----------
+const $=q=>document.querySelector(q);
+const svg=$('#stage'),fig=$('#fig'),stepsEl=$('#steps'),statusEl=$('#status'),seek=$('#seek'),playB=$('#play'),optsEl=$('#opts');
+let W=800,H=440,S=30,mx=62,mt=52,mb=54,t=0,cur=null,speed=1,last=performance.now(),lastStep=-1,lastStatus='',dragging=false;
+let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- helpers ----------
+const ease=f=>f<.5?2*f*f:1-((2-2*f)**2)/2;
+const f1=v=>v.toFixed(1);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,f)=>a+(b-a)*f;
+const within=(a,b)=>t>=a&&t<b;
+const inAny=w=>w.some(([a,b])=>t>=a&&t<b);
+const kv=(a,b)=>`<p class="kv"><span>${a}</span><b>${b}</b></p>`;
+const rand=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const dec=(v,d)=>v.toFixed(d===undefined?2:d).replace('.',',');
+const deg=r=>Math.round(((r*180/Math.PI)+360)%360);
+const cd=(n,t0,st)=>Math.max(0,n-Math.floor((t-t0)/st));
+const G='var(--green)',A='var(--amber)',B='var(--blue)',RD='var(--red)',INK='var(--ink)',MU='var(--mute)',SUB=[G,B,A,RD];
+const NS=()=>cur.nodesAt?cur.nodesAt():(cur.nodes||{});
+const P=id=>{const n=NS()[id];return{x:mx+n[0]*(W-2*mx),y:mt+n[1]*(H-mt-mb)}};
+const mid=(a,b,f)=>{const p=P(a),q=P(b),k=f===undefined?.5:f;return{x:lerp(p.x,q.x,k),y:lerp(p.y,q.y,k)}};
+const dist=(a,b)=>{const p=P(a),q=P(b);return Math.hypot(p.x-q.x,p.y-q.y)};
+function txt(x,y,s,o){o=o||{};return `<text x="${f1(x)}" y="${f1(y)}" text-anchor="${o.a||'start'}" class="${o.c||'lbl'}"${o.st?` style="${o.st}"`:''}>${s}</text>`}
+function rct(x,y,w,h,fill,o){o=o||{};return `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.max(0,w))}" height="${f1(Math.max(0,h))}" rx="${o.r===undefined?3:o.r}" style="fill:${fill}${o.st?';'+o.st:''}"/>`}
+function ln(x1,y1,x2,y2,c,w,extra){return `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" style="stroke:${c||INK};stroke-width:${w||2}${extra?';'+extra:''}"/>`}
+function pkt(x,y,o){const w=o.w||Math.max(44,o.l.length*8+16),h=o.h||26,c=o.c||A;
+  return `<g transform="translate(${f1(x)},${f1(y)})"><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="6" style="fill:${c};stroke:var(--ink);stroke-width:1.5${o.air?';stroke-dasharray:4 3':''}"/>${o.l?`<text y="5" text-anchor="middle" class="pt" style="fill:${o.tc||(c===A?'#111':'#fff')}">${o.l}</text>`:''}</g>`}
+function along(a,b,f,off){const p=P(a),q=P(b),dx=q.x-p.x,dy=q.y-p.y,L=Math.hypot(dx,dy)||1,o=off||0;return{x:p.x+dx*f-dy/L*o,y:p.y+dy*f+dx/L*o}}
+function pk(route,t0,hop,o){const k=(t-t0)/hop;if(k<0||k>=route.length-1)return'';const i=Math.floor(k),O=typeof o==='function'?o(k):o,p=along(route[i],route[i+1],ease(k-i),O.off);return pkt(p.x,p.y,O)}
+const air=(route,t0,hop,l,c)=>pk(route,t0,hop,{l,air:1,c:c||G});
+const wire=(route,t0,hop,l,c)=>pk(route,t0,hop,{l,c:c||A});
+function badge(id,t0,t1,txt_,c,side){if(t<t0||t>=t1)return'';const p=P(id);return badgeAt(p.x+(side||1)*(S*1.5),p.y+S*.15,txt_,c,side||1)}
+function badgeAt(x0,y,s,c,side){const w=s.length*7.6+22;let x=side===0?x0:x0+(side||1)*w/2;x=clamp(x,w/2+4,W-w/2-4);
+  return `<g transform="translate(${f1(x)},${f1(y)})"><rect x="${f1(-w/2)}" y="-13" width="${f1(w)}" height="26" rx="13" style="fill:${c||RD}"/><text y="5" text-anchor="middle" class="pt" style="fill:${c===A?'#111':'#fff'}">${s}</text></g>`}
+function badgeUp(id,t0,t1,s,c){if(t<t0||t>=t1)return'';const p=P(id);return badgeAt(p.x,p.y-S*1.6,s,c,0)}
+function hold(id,t0,t1,o){if(t<t0||t>=t1)return'';const p=P(id),O=typeof o==='function'?o():o;return pkt(p.x,p.y-S*1.25-16,O)}
+function rings(id,t0,t1,c,R,dash){if(t<t0||t>=t1)return'';const p=P(id);return ringsAt(p.x,p.y,t-t0,c,R,dash)}
+function ringsAt(x,y,dt,c,R,dash){const m=Math.min(W,H)*R;let g='';
+  for(let i=0;i<3;i++){const q=(dt/1.2+i/3)%1;g+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(S+q*m)}" style="fill:none;stroke:${c};stroke-width:3;opacity:${(1-q).toFixed(2)}${dash?';stroke-dasharray:7 6':''}"/>`}return g}
+function burst(id,t0,t1){if(t<t0||t>=t1)return'';const p=P(id);return burstAt(p.x,p.y,(t-t0)/(t1-t0))}
+function burstAt(x,y,k){let pts='';for(let i=0;i<16;i++){const a=i/16*Math.PI*2,r=S*(i%2?1.25:2.1)*(1+.12*Math.sin(t*20));pts+=`${f1(x+Math.cos(a)*r)},${f1(y+Math.sin(a)*r)} `}
+  return `<polygon points="${pts}" style="fill:var(--red);fill-opacity:.3;stroke:var(--red);stroke-width:3;opacity:${(1-k*.6).toFixed(2)}"/>`}
+function wave(x0,x1,yc,amp,cyc,ph,cls,style){const n=Math.max(60,Math.round((x1-x0)/2));let d='';
+  for(let i=0;i<=n;i++){const u=i/n;d+=(i?'L':'M')+f1(x0+u*(x1-x0))+' '+f1(yc-amp*Math.sin(2*Math.PI*cyc*u+ph))}
+  return `<path d="${d}" class="${cls||''}" style="${style||''}"/>`}
+function plot(x0,x1,fn,n,style){let d='';n=n||Math.max(60,Math.round((x1-x0)/2));for(let i=0;i<=n;i++){const u=i/n;d+=(i?'L':'M')+f1(x0+u*(x1-x0))+' '+f1(fn(u))}return `<path d="${d}" style="fill:none;${style||'stroke:var(--ink);stroke-width:2'}"/>`}
+function timer(id,t0,t1,c){if(t<t0||t>=t1)return'';const L=P(id),p=(t-t0)/(t1-t0);return `<circle cx="${f1(L.x)}" cy="${f1(L.y)}" r="${f1(S*1.7)}" pathLength="100" transform="rotate(-90 ${f1(L.x)} ${f1(L.y)})" style="fill:none;stroke:${c||RD};stroke-width:4;stroke-dasharray:${f1(p*100)} 100"/>`}
+function rangeC(id,r){const p=P(id);return `<circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="${f1(r)}" class="rng"/>`}
+// Timeline bar: segs [[a,b,color,label]], drawn only up to `upto`
+function tline(x0,x1,y,h,T,segs,upto,o){o=o||{};const fx=u=>x0+u/T*(x1-x0);let g=rct(x0,y,x1-x0,h,'var(--line)',{r:4});
+  for(const s of segs){if(upto!==undefined&&s[0]>upto)continue;const b=upto===undefined?s[1]:Math.min(s[1],upto),w=fx(b)-fx(s[0]);g+=rct(fx(s[0]),y,w-1,h,s[2],{r:2});
+    if(s[3]&&w>s[3].length*7.4+6)g+=txt(fx(s[0])+w/2,y+h/2+5,s[3],{a:'middle',c:'pt',st:`fill:${s[4]||(s[2]===A?'#111':'#fff')}`})}
+  if(o.cursor!==undefined)g+=ln(fx(o.cursor),y-4,fx(o.cursor),y+h+4,RD,2.5);if(o.label)g+=txt(x0,y-8,o.label,{c:'lbl sm'});return g}
+const MODS={'BPSK':1,'QPSK':2,'16-QAM':4,'64-QAM':6};
+function constel(m){if(m===1)return[{i:-1,q:0,b:'0'},{i:1,q:0,b:'1'}];const L=2**(m/2),o=[];
+  for(let r=0;r<L;r++)for(let c=0;c<L;c++)o.push({i:(2*c-L+1)/(L-1)/Math.SQRT2,q:(2*r-L+1)/(L-1)/Math.SQRT2,b:(r*L+c).toString(2).padStart(m,'0')});return o}
+const hbar=(label,val,max,c,txtv)=>`<p class="kv" style="margin-bottom:0"><span>${label}</span><b>${txtv}</b></p><div class="meter"><i style="width:${clamp(val/max*100,0,100)}%;background:${c}"></i></div>`;
+
+function nodeSvg(id,on){const n=NS()[id],{x,y}=P(id),s=S*(n[4]||1),k=n[2];
+  const R=(a,b,w,h,c,r)=>`<rect x="${f1(x+a)}" y="${f1(y+b)}" width="${f1(w)}" height="${f1(h)}" rx="${r||0}" class="${c}"/>`;
+  const C=(a,b,r,c)=>`<circle cx="${f1(x+a)}" cy="${f1(y+b)}" r="${f1(r)}" class="${c}"/>`;
+  let g=on?C(0,0,s*1.5,'halo'):'';
+  if(k==='pc')g+=R(-s,-s*.85,2*s,s*1.3,'dev',5)+R(-s+5,-s*.85+5,2*s-10,s*1.3-10,'scr',2)+R(-s*.12,s*.45,s*.24,s*.32,'ink')+R(-s*.5,s*.75,s,5,'ink',2);
+  if(k==='laptop'||k==='bad')g+=R(-s*.85,-s*.8,s*1.7,s*1.1,'dev',4)+R(-s*.85+5,-s*.8+5,s*1.7-10,s*1.1-10,k==='bad'?'scrbad':'scr',2)+`<path d="M${f1(x-s*1.1)} ${f1(y+s*.32)}h${f1(s*2.2)}l${f1(-s*.15)} ${f1(s*.22)}h${f1(-s*1.9)}z" class="ink"/>`;
+  if(k==='phone')g+=R(-s*.42,-s*.8,s*.84,s*1.6,'dev',7)+R(-s*.42+4,-s*.8+8,s*.84-8,s*1.6-16,'scr',2);
+  if(k==='tablet')g+=R(-s*.7,-s*.85,s*1.4,s*1.7,'dev',8)+R(-s*.7+5,-s*.85+7,s*1.4-10,s*1.7-14,'scr',3);
+  if(k==='gadget')g+=R(-s*.6,-s*.6,s*1.2,s*1.2,'dev',s*.35)+C(0,0,s*.25,'scr');
+  if(k==='switch'){g+=R(-s*1.3,-s*.42,s*2.6,s*.84,'ink',6);for(let i=0;i<6;i++)g+=R(-s*1.05+i*s*.38,-s*.1,s*.22,s*.22,'port',1)}
+  if(k==='router')g+=`<line x1="${f1(x-s*.6)}" y1="${f1(y-s*.4)}" x2="${f1(x-s*.85)}" y2="${f1(y-s*1.15)}" class="ant"/><line x1="${f1(x+s*.6)}" y1="${f1(y-s*.4)}" x2="${f1(x+s*.85)}" y2="${f1(y-s*1.15)}" class="ant"/>`+R(-s*1.1,-s*.4,s*2.2,s*.8,'ink',9)+C(-s*.5,0,s*.09,'led')+C(-s*.2,0,s*.09,'led')+C(s*.1,0,s*.09,'led');
+  if(k==='ap'||k==='apbad'){const a=s*.45,b=s*.85,y0=y-s*.5;g+=`<path d="M${f1(x-a)} ${f1(y0)}Q${f1(x)} ${f1(y0-a)} ${f1(x+a)} ${f1(y0)}M${f1(x-b)} ${f1(y0-s*.1)}Q${f1(x)} ${f1(y0-b*.95)} ${f1(x+b)} ${f1(y0-s*.1)}" class="arc"${k==='apbad'?' style="stroke:var(--red)"':''}/><ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(s)}" ry="${f1(s*.42)}" class="dev"/>`+C(0,0,s*.1,k==='apbad'?'ledbad':'led')}
+  if(k==='cloud')g+=`<g class="cloud">${C(-s*.6,s*.1,s*.55,'')}${C(0,-s*.2,s*.75,'')}${C(s*.65,s*.1,s*.5,'')}${R(-s*1.1,s*.05,s*2.2,s*.55,'',s*.27)}</g>`;
+  if(k==='micro')g+=R(-s*1.15,-s*.65,s*2.3,s*1.3,'dev',6)+R(-s*.95,-s*.45,s*1.35,s*.9,'scr',3)+C(s*.72,-s*.2,s*.14,'ink')+C(s*.72,s*.22,s*.14,'ink');
+  if(k==='tower')g+=`<path d="M${f1(x-s*.6)} ${f1(y+s)}L${f1(x)} ${f1(y-s)}L${f1(x+s*.6)} ${f1(y+s)}M${f1(x-s*.4)} ${f1(y+s*.35)}L${f1(x+s*.4)} ${f1(y+s*.35)}M${f1(x-s*.2)} ${f1(y-s*.3)}L${f1(x+s*.2)} ${f1(y-s*.3)}M${f1(x-s*.4)} ${f1(y+s*.35)}L${f1(x+s*.2)} ${f1(y-s*.3)}M${f1(x+s*.4)} ${f1(y+s*.35)}L${f1(x-s*.2)} ${f1(y-s*.3)}" style="fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round"/>`+C(0,-s,s*.16,'ledbad');
+  if(k==='sat')g+=R(-s*1.5,-s*.25,s*.9,s*.5,'scr',1)+R(s*.6,-s*.25,s*.9,s*.5,'scr',1)+R(-s*.4,-s*.45,s*.8,s*.9,'dev',3)+`<line x1="${f1(x-s*.6)}" y1="${f1(y)}" x2="${f1(x+s*.6)}" y2="${f1(y)}" class="ant"/>`;
+  if(k==='dish')g+=`<path d="M${f1(x-s*.8)} ${f1(y-s*.6)}Q${f1(x-s*.2)} ${f1(y+s*.5)} ${f1(x+s*.8)} ${f1(y+s*.1)}Z" class="dev"/><line x1="${f1(x)}" y1="${f1(y+s*.2)}" x2="${f1(x)}" y2="${f1(y+s*.9)}" class="ant"/><line x1="${f1(x-s*.5)}" y1="${f1(y+s*.9)}" x2="${f1(x+s*.5)}" y2="${f1(y+s*.9)}" class="ant"/>`;
+  if(k==='car')g+=R(-s*1.1,-s*.1,s*2.2,s*.55,'dev',6)+`<path d="M${f1(x-s*.6)} ${f1(y-s*.1)}L${f1(x-s*.35)} ${f1(y-s*.5)}H${f1(x+s*.4)}L${f1(x+s*.65)} ${f1(y-s*.1)}Z" class="scr" style="stroke:var(--ink);stroke-width:2"/>`+C(-s*.6,s*.48,s*.22,'ink')+C(s*.6,s*.48,s*.22,'ink');
+  const ly={switch:.42,router:.4,ap:.42,apbad:.42,cloud:.65,micro:.65,sat:.45,car:.7,gadget:.6}[k]||.9;
+  return g+(n[3]?`<text x="${f1(x)}" y="${f1(y+s*ly+20)}" text-anchor="middle" class="lbl">${n[3]}</text>`:'')}
+
+const fmtF=f=>f>=1e12?dec(f/1e12,0)+' THz':f>=1e9?dec(f/1e9,1).replace(',0','')+' GHz':f>=1e6?dec(f/1e6,0)+' MHz':dec(f/1e3,0)+' kHz';
+const fmtL=l=>l>=1?dec(l,l>=10?0:2).replace(',00','')+' m':l>=1e-2?dec(l*100,1).replace(',0','')+' cm':l>=1e-3?dec(l*1e3,1).replace(',0','')+' mm':l>=1e-6?dec(l*1e6,1).replace(',0','')+' µm':dec(l*1e9,0)+' nm';
+const SC=[
+// 1. Spectrum
+{key:'espectro',name:'Espectro',title:'O espectro: frequência, comprimento de onda e uso',
+ lead:'Toda onda eletromagnética anda à velocidade da luz. Subir a frequência encurta a onda, muda o tamanho da antena e muda o que a onda consegue atravessar.',
+ dur:15,links:[],
+ EX:[['Rádio AM',1e6,'rádio AM','MF'],['Rádio FM',1e8,'rádio FM e TV','VHF'],['Wi‑Fi 2,4 GHz',2.4e9,'Wi‑Fi, Bluetooth, micro-ondas','UHF'],['Wi‑Fi 5 GHz',5.5e9,'Wi‑Fi','SHF'],['5G mmWave',2.8e10,'5G em ondas milimétricas','SHF'],['Wi‑Fi 60 GHz',6e10,'802.11ad (um cômodo)','EHF'],['Infravermelho',3e14,'controle remoto, fibra óptica','—'],['Luz visível',5.5e14,'enlaces ópticos, laser','—'],['Raio X',3e17,'não usado: ionizante','—']],
+ cur(){const i=Math.min(8,Math.floor(t/1.6)),j=Math.min(8,i+1),k=clamp((t%1.6-1.1)/.5,0,1),lf=lerp(Math.log10(this.EX[i][1]),Math.log10(this.EX[j][1]),k);return{e:this.EX[k>.5?j:i],f:10**lf}},
+ steps:[[0,'Rádio AM, 1 MHz: onda de 300 m. Alcança longe e contorna obstáculos, mas pede antenas enormes e tem pouca banda. Regra prática: λ (m) ≈ 300 / f (MHz).'],[3.2,'Wi‑Fi em 2,4 e 5 GHz: ondas de 12,5 e 5,5 cm. As antenas cabem no celular, mas paredes já atenuam bastante.'],[6.4,'Ondas milimétricas (28 e 60 GHz): muita banda livre, alcance curto, quase só em linha de visada.'],[9.6,'Infravermelho e luz: banda enorme, mas não atravessam nada sólido.'],[12.8,'Raio X e gama: cada fóton tem tanta energia que ioniza a matéria. Difíceis de gerar e modular, e perigosos: não servem para comunicação.']],
+ draw(){const x0=20,x1=W-20,lo=4,hi=20,fx=f=>x0+(Math.log10(f)-lo)/(hi-lo)*(x1-x0),y=H*.14,h=34;let g='';
+  [[1e4,1e9,G,'rádio'],[1e9,3e11,B,'micro-ondas'],[3e11,4e14,RD,'infraverm.'],[4e14,7.5e14,A,''],[7.5e14,3e16,'#7c3aed','UV'],[3e16,1e19,'var(--ink)','raio X'],[1e19,1e20,MU,'gama']].forEach(r=>{const w=fx(r[1])-fx(r[0]);g+=rct(fx(r[0]),y,w-1,h,r[2],{r:2})+(w>r[3].length*7.4+8?txt(fx(r[0])+w/2,y+h/2+5,r[3],{a:'middle',c:'pt',st:'fill:#fff'}):'')});
+  [[1e6,'1 MHz'],[1e9,'1 GHz'],[1e12,'1 THz'],[1e15,'1 PHz'],[1e18,'1 EHz']].forEach(([f,l])=>{g+=txt(fx(f),y+h+20,l,{a:'middle',c:'lbl sm'})});
+  const {e,f}=this.cur(),px=fx(f);g+=`<path d="M${f1(px)} ${f1(y-2)}l-9 -14h18z" style="fill:var(--red)"/>`+badgeAt(px,y-30,e[0],RD,0);
+  const cyc=clamp(1+(Math.log10(f)-6)*1.15,1,16),yc=H*.55;g+=txt(x0,yc-H*.14,'comprimento de onda (desenho fora de escala)',{c:'lbl sm'})+wave(x0,x1,yc,H*.09,cyc,-t*3,'',`fill:none;stroke:var(--blue);stroke-width:3`);
+  const lam=3e8/f,ant=lam/4,bx=x0,by=H*.82,maxL=x1-x0,L=clamp((Math.log10(ant)+9)/11*maxL,4,maxL);
+  return g+txt(bx,by-10,'antena de 1/4 de onda (escala logarítmica, de 1 nm a 100 m)',{c:'lbl sm'})+rct(bx,by,L,12,A,{r:6})+txt(bx+L+8,by+11,fmtL(ant),{c:'lbl'})},
+ status(){const {e,f}=this.cur(),lam=3e8/f;return `<h3>${e[0]}</h3>${kv('Frequência',fmtF(f))}${kv('Comprimento de onda',fmtL(lam))}${kv('Antena de 1/4 de onda',fmtL(lam/4))}${kv('Banda ITU',e[3])}${kv('Uso',e[2])}`},
+ extra:'<h3>Bandas da ITU</h3><ul><li>LF 30–300 kHz, MF 0,3–3 MHz, HF 3–30 MHz, VHF 30–300 MHz</li><li>UHF 0,3–3 GHz, SHF 3–30 GHz, EHF 30–300 GHz, THF 0,3–3 THz</li><li>A capacidade depende da largura de banda e do SNR, não da frequência em si. Frequências altas só têm mais banda livre disponível.</li></ul>'},
+
+// 2. Attenuation
+{key:'atenuacao',name:'Atenuação',title:'Cabo × ar: duas formas de perder sinal',
+ lead:'No cabo, o sinal perde a mesma fração a cada metro. No ar, perde a mesma fração cada vez que a distância dobra. Isso muda tudo a longa distância.',
+ dur:14,links:[],
+ d(){return lerp(1,1000,clamp(t/12,0,1))},
+ steps:[[0,'No cabo, o sinal perde a mesma fração por metro: por exemplo, 20 dB a cada 100 m. A perda cresce em linha reta com a distância.'],[4,'No ar, a energia se espalha por uma esfera cada vez maior (área 4πr²). A perda é de 6 dB cada vez que a distância dobra.'],[8,'Por isso, a longa distância o rádio perde muito menos que o cobre: em 1 km o cabo do exemplo já perdeu 200 dB; o espaço livre, uns 60 dB.'],[11,'O outro lado da moeda: o sinal de rádio também chega longe em quem não devia. Por isso o espectro precisa de licença e limites de potência.']],
+ draw(){const x0=70,x1=W-24,yt=40,yb=H-50,fx=d=>x0+d/1000*(x1-x0),fy=db=>yt+(-db)/140*(yb-yt);let g='';
+  for(let db=0;db<=140;db+=20)g+=ln(x0,fy(-db),x1,fy(-db),'var(--line)',1)+txt(x0-8,fy(-db)+5,'−'+db+' dB',{a:'end',c:'lbl sm'});
+  [0,250,500,750,1000].forEach(d=>{g+=txt(fx(d),yb+22,d+' m',{a:'middle',c:'lbl sm'})});
+  const d=this.d();g+=plot(x0,fx(Math.min(d,700)),u=>fy(-0.2*u*Math.min(d,700)),120,'stroke:var(--red);stroke-width:3.5')+plot(x0,fx(d),u=>fy(-20*Math.log10(Math.max(1,u*d))),160,'stroke:var(--blue);stroke-width:3.5');
+  g+=txt(fx(Math.min(d,700))+6,fy(-0.2*Math.min(d,700))-8,'cabo',{c:'lbl',st:'fill:var(--red)'})+txt(fx(d)-6,fy(-20*Math.log10(d))-10,'ar',{a:'end',c:'lbl',st:'fill:var(--blue)'});
+  return g+ringsAt(x1-60,yt+60,t,B,.12)+txt(x1-60,yt+64,'4πr²',{a:'middle',c:'lbl sm'})},
+ status(){const d=this.d();return `<h3>A ${Math.round(d)} m</h3>${kv('Perda no cabo (20 dB/100 m)',Math.round(.2*d)+' dB')}${kv('Perda no ar (desde 1 m)',Math.round(20*Math.log10(d))+' dB')}<p class="note">Cada 10 dB a mais significa 10 vezes menos potência. 60 dB é um milionésimo.</p>`},
+ extra:'<h3>Para lembrar</h3><ul><li>Cabo: perda em dB proporcional à distância.</li><li>Espaço livre: perda em dB proporcional ao logaritmo da distância (inverso do quadrado).</li><li>Dentro de casa, com paredes, a perda cresce mais rápido que no espaço livre, algo como 9 dB por dobro de distância.</li></ul>'},
+
+// 3. Ionosphere
+{key:'ionosfera',name:'Propagação',title:'Onda de superfície, ionosfera e linha de visada',
+ lead:'Dependendo da frequência, a onda segue a curvatura da Terra, quica na ionosfera ou sobe direto para o espaço.',
+ dur:15,links:[],
+ steps:[[0,'Frequências baixas (LF e MF) seguem a curvatura da Terra como onda de superfície. Alcançam de centenas a mil quilômetros.'],[4,'Em HF, a onda de superfície morre rápido, mas a que sobe é refletida pela ionosfera (100 a 500 km de altura) e volta ao chão, em vários saltos. Dá para falar entre continentes sem satélite.'],[9,'De VHF para cima, a onda atravessa a ionosfera e vai embora: só funciona em linha de visada. Para ir longe, torres altas ou satélites.'],[12.5,'A ionosfera muda entre dia e noite e com a atividade solar. Por isso o alcance em HF varia ao longo do dia.']],
+ draw(){const R=W*2.5,cx=W/2,cy=H*.86+R,sy=x=>cy-Math.sqrt(R*R-(x-cx)**2),hi=H*.5,iy=x=>cy-Math.sqrt((R+hi)**2-(x-cx)**2);let g='';
+  let d=`M0 ${H}`;for(let x=0;x<=W;x+=8)d+=`L${x} ${f1(sy(x))}`;g+=`<path d="${d}L${W} ${H}Z" style="fill:color-mix(in srgb,var(--green) 25%,var(--card))"/>`;
+  let d2='';for(let x=0;x<=W;x+=8)d2+=(x?'L':'M')+x+' '+f1(iy(x));g+=`<path d="${d2}" style="fill:none;stroke:var(--amber);stroke-width:14;opacity:${t>=12.5?.25+.2*Math.sin(t*2):.45}"/>`+txt(W-16,iy(W-16)-12,'ionosfera',{a:'end',c:'lbl sm'});
+  const tx=W*.08,ty=sy(tx);g+=ln(tx,ty,tx,ty-30,INK,3)+`<circle cx="${f1(tx)}" cy="${f1(ty-32)}" r="5" style="fill:var(--red)"/>`+txt(tx,ty+22,'antena',{a:'middle',c:'lbl sm'});
+  if(t<4){const k=t/3.5,xe=lerp(tx,W*.95,Math.min(1,k));let p='';for(let x=tx;x<=xe;x+=6)p+=(x===tx?'M':'L')+f1(x)+' '+f1(sy(x)-6);g+=`<path d="${p}" style="fill:none;stroke:var(--green);stroke-width:5;stroke-linecap:round"/>`+badgeAt(W/2,H*.2,'LF/MF: onda de superfície',G,0)}
+  else if(t<9){const hop=W*.28,pts=[[tx,ty-30]];for(let i=0;i<4;i++){const xm=tx+hop*(i+.5),xg=tx+hop*(i+1);pts.push([xm,iy(xm)+4],[xg,sy(xg)])}
+   const k=(t-4)/4.5*(pts.length-1);let p=`M${f1(pts[0][0])} ${f1(pts[0][1])}`;for(let i=1;i<pts.length;i++){if(i<=k)p+=`L${f1(pts[i][0])} ${f1(pts[i][1])}`;else{const f=k-(i-1);if(f>0)p+=`L${f1(lerp(pts[i-1][0],pts[i][0],f))} ${f1(lerp(pts[i-1][1],pts[i][1],f))}`;break}}
+   g+=`<path d="${p}" style="fill:none;stroke:var(--blue);stroke-width:4;stroke-linejoin:round"/>`+badgeAt(W/2,H*.1,'HF: saltos na ionosfera',B,0)}
+  else{const ang=-.38,L=W*1.2*Math.min(1,(t-9)/2),ex=tx+Math.cos(ang)*L,ey=ty-30+Math.sin(ang)*L;g+=ln(tx,ty-30,ex,ey,RD,4);const rx=W*.82,ry=sy(rx);g+=ln(rx,ry,rx,ry-24,INK,3)+txt(rx,ry+22,'receptor',{a:'middle',c:'lbl sm'})+badgeAt(rx,ry-48,'fora da linha de visada',RD,0)+badgeAt(W/2,H*.1,'VHF e acima: atravessa',RD,0)}
+  return g},
+ status(){return `<h3>${t<4?'Onda de superfície':t<9?'Onda ionosférica':'Linha de visada'}</h3>${kv('Faixa',t<4?'LF, MF (até 3 MHz)':t<9?'HF (3–30 MHz)':'VHF, UHF, micro-ondas')}${kv('Alcance típico',t<4?'centenas de km':t<9?'milhares de km':'até o horizonte')}${kv('Exemplo',t<4?'rádio AM, navegação':t<9?'radioamador, militar':'FM, celular, Wi‑Fi, satélite')}`},
+ extra:'<h3>Por que acontece</h3><ul><li>Em frequência baixa a onda se acopla ao solo condutor e acompanha a curvatura.</li><li>A ionosfera é ar ionizado pelo Sol; reflete HF, mas é transparente para frequências mais altas.</li><li>À noite a camada mais baixa some e o HF costuma ir mais longe.</li></ul>'},
+
+// 4. Rain fade
+{key:'chuva',name:'Chuva',title:'Chuva e frequências altas: o desvanecimento por chuva',
+ lead:'Acima de uns 4 GHz, as gotas de chuva começam a ter tamanho comparável ao comprimento de onda e absorvem a energia. Quanto mais alta a frequência, pior.',
+ dur:16,band:'auto',rain:25,links:[['sat','dish','a']],
+ nodes:{sat:[.5,0,'sat','Satélite'],dish:[.5,1,'dish','Antena']},
+ BANDS:{C:[4,.00065,1.12],Ku:[12,.0239,1.18],Ka:[30,.187,1.02]},
+ bnd(){return this.band!=='auto'?this.band:t<5?'C':t<10?'Ku':'Ka'},
+ att(){const [f,k,a]=this.BANDS[this.bnd()];return this.rain<=0?0:k*this.rain**a*5},
+ steps:[[0,'Banda C (4 GHz): onda de 7,5 cm, muito maior que uma gota de chuva. A chuva quase não afeta.'],[5,'Banda Ku (12 GHz): onda de 2,5 cm. Com chuva forte, a perda chega a alguns dB: a TV por satélite pode congelar num temporal.'],[10,'Banda Ka (30 GHz): onda de 1 cm, perto do tamanho das gotas, que absorvem e espalham a energia. Muita banda, mas dezenas de dB de perda em chuva forte.'],[13,'Por isso esses enlaces têm margem extra de sinal e baixam a taxa durante a chuva. Mude a banda e a intensidade nos controles.']],
+ draw(){const s=P('sat'),d=P('dish'),A_=this.att(),op=clamp(10**(-A_/20),.05,1);let g=`<line x1="${f1(s.x)}" y1="${f1(s.y)}" x2="${f1(d.x)}" y2="${f1(d.y)}" style="stroke:var(--blue);stroke-width:10;opacity:${op.toFixed(2)}"/>`;
+  const cy=H*.42,cw=Math.min(W*.5,320);g+=`<ellipse cx="${f1(d.x)}" cy="${f1(cy)}" rx="${f1(cw/2)}" ry="${f1(H*.09)}" style="fill:var(--mute);opacity:.55"/>`;
+  const n=Math.round(this.rain/2);for(let i=0;i<n;i++){const x=d.x-cw/2+rand(i*3.1)*cw,y0=cy+((t*120+rand(i*7.7)*400)%(H*.35));g+=ln(x,y0,x-3,y0+10,B,2)}
+  const [f]=this.BANDS[this.bnd()],lam=30/f,sc=Math.min(14,(W*.3)/7.5),bx=20,by=H*.84;
+  return g+txt(bx,by-14,'onda × gota (mesma escala)',{c:'lbl sm'})+wave(bx,bx+lam*sc*2,by+8,8,2,0,'','fill:none;stroke:var(--blue);stroke-width:2.5')+`<circle cx="${f1(bx+lam*sc*2+20)}" cy="${f1(by+8)}" r="${f1(Math.max(2,.25*sc))}" style="fill:var(--blue)"/>`+txt(bx,by+38,`λ = ${dec(lam,1)} cm, gota ≈ 0,5 cm`,{c:'lbl sm'})},
+ status(){const b=this.bnd(),A_=this.att();return `<h3>Banda ${b} (${this.BANDS[b][0]} GHz)</h3>${kv('Chuva',this.rain+' mm/h')}${kv('Perda extra pela chuva',dec(A_,1)+' dB')}${hbar('Sinal que sobra',100*10**(-A_/10),100,B,A_<.05?'≈ 100%':dec(100*10**(-A_/10),A_>20?2:0)+'%')}<p class="note">Aproximação com o modelo ITU-R P.838, 5 km de chuva no caminho.</p>`},
+ opts(){return `<b>Banda</b><div class="seg">${['auto','C','Ku','Ka'].map(b=>`<button class="b" type="button" data-bd="${b}" aria-pressed="${b===this.band}">${b==='auto'?'automática':b}</button>`).join('')}</div><label class="rg" for="rn">Chuva <b id="rnv">${this.rain} mm/h</b></label><input type="range" id="rn" min="0" max="100" step="5" value="${this.rain}">`},
+ onOpt(e){const b=e.target.closest('[data-bd]');if(b&&e.type==='click'){this.band=b.dataset.bd;optsEl.querySelectorAll('[data-bd]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'))}if(e.target.id==='rn'&&e.type==='input'){this.rain=+e.target.value;$('#rnv').textContent=this.rain+' mm/h'}render()},
+ extra:'<h3>Bandas de satélite</h3><ul><li>L e S: robustas, pouca banda e lotadas.</li><li>C: pouco sensível à chuva, mas divide espaço com enlaces terrestres.</li><li>Ku: TV por satélite; até centenas de Mbps; sente chuva forte.</li><li>Ka: muita banda; sofre mais com chuva e o equipamento é mais caro.</li></ul>'},
+
+// 5. FHSS
+{key:'fhss',name:'Salto de frequência',title:'FHSS: pular de frequência para fugir da interferência',
+ lead:'Transmissor e receptor trocam de canal juntos, várias vezes por segundo, seguindo uma sequência combinada. Uma interferência fixa só pega uma parte dos saltos.',
+ dur:16,links:[],
+ seq(c,afh){let r=Math.floor(rand(c*7.31+(afh?91:0))*20);if(afh&&r>=8&&r<=12)r=(r+7)%20;return r},
+ steps:[[0,'No salto de frequência, transmissor e receptor pulam juntos de canal seguindo uma sequência pseudoaleatória combinada. O Bluetooth usa 79 canais de 1 MHz e até 1600 saltos por segundo.'],[2,'Uma interferência fixa (aqui, uma rede Wi‑Fi) ocupa algumas frequências. Só os saltos que caem nela se perdem: o dano fica parcial e passageiro.'],[5,'Quem não conhece a sequência vê só pedaços soltos espalhados pela faixa: difícil de interceptar ou bloquear. Era essa a ideia de Hedy Lamarr e George Antheil, patenteada em 1942.'],[8,'Salto adaptativo (AFH): o Bluetooth mede quais canais estão ruins e tira esses canais da sequência. As perdas somem.']],
+ draw(){const afh=t>=8,T0=afh?8:0,x0=60,x1=W-20,y0=40,y1=H-50,rows=20,cols=32,cw=(x1-x0)/cols,rh=(y1-y0)/rows,shown=Math.floor((t-T0)/.25);let g='';
+  g+=rct(x0,y0+8*rh,x1-x0,5*rh,RD,{r:0,st:'opacity:.18'})+txt(x1-6,y0+8*rh-6,'Wi‑Fi ocupando esta faixa',{a:'end',c:'lbl sm',st:'fill:var(--red)'});
+  for(let r=0;r<=rows;r+=5)g+=txt(x0-8,y0+(rows-r)*rh+4,'canal '+r,{a:'end',c:'lbl sm'});
+  g+=txt(x0,y1+22,afh?'com salto adaptativo (AFH)':'salto comum',{c:'lbl'})+txt(x1,y1+22,'tempo →',{a:'end',c:'lbl sm'});
+  for(let c=0;c<=Math.min(cols-1,shown);c++){const r=this.seq(c,afh),hit=r>=8&&r<=12,x=x0+c*cw,y=y0+(rows-1-r)*rh;g+=rct(x+1,y+1,cw-2,rh-2,hit?RD:G,{r:2});if(hit)g+=ln(x+3,y+3,x+cw-3,y+rh-3,'#fff',2)+ln(x+cw-3,y+3,x+3,y+rh-3,'#fff',2)}
+  return g},
+ status(){const afh=t>=8,T0=afh?8:0,n=Math.min(32,Math.floor((t-T0)/.25)+1);let lost=0;for(let c=0;c<n;c++){const r=this.seq(c,afh);if(r>=8&&r<=12)lost++}
+  return `<h3>${afh?'Com AFH':'Sem AFH'}</h3>${kv('Saltos até agora',n)}${kv('Perdidos na interferência',lost)}${kv('Perda',Math.round(lost/n*100)+'%')}${kv('Canais em uso',afh?'15 de 20':'20 de 20')}`},
+ extra:'<h3>Onde aparece</h3><ul><li>Bluetooth (com AFH desde a versão 1.2) e o 802.11 original de 1997.</li><li>Robusto contra interferência estreita e contra desvanecimento por múltiplos caminhos, que depende da frequência exata.</li></ul>'},
+
+// 6. DSSS / CDMA
+{key:'dsss',name:'DSSS e CDMA',title:'DSSS e CDMA: vários sinais na mesma frequência',
+ lead:'Cada bit é multiplicado por um código rápido. Dois aparelhos com códigos diferentes transmitem juntos, e o receptor separa cada um usando o código certo.',
+ dur:16,links:[],
+ dA:[1,-1,1],dB:[-1,-1,1],cA:[1,-1,1,-1,1,-1,1,-1],cB:[1,1,-1,-1,1,1,-1,-1],
+ steps:[[0,'Cada bit de dados é multiplicado por um código rápido de vários chips (aqui, 8). O sinal resultante ocupa uma banda 8 vezes maior.'],[4,'Outro aparelho faz o mesmo com um código diferente. Os dois transmitem juntos, na mesma frequência: no ar, os sinais se somam.'],[8,'O receptor multiplica o que chegou pelo código de A e soma cada bit: o sinal de A aparece inteiro (±8) e o de B some (0), porque os códigos são ortogonais. É o CDMA.'],[12,'Uma interferência estreita passa pela mesma multiplicação e sai espalhada pela banda, virando um ruído fraco. Por isso o DSSS aguenta interferência e múltiplos caminhos.']],
+ draw(){const lw=Math.min(130,W*.26),x0=lw+8,x1=W-16,cw=(x1-x0)/24,rows=9,rh=(H-24)/rows,amp=rh*.3;let g='';
+  const chip=(arr,i)=>arr[Math.floor(i/8)],A_=i=>chip(this.dA,i)*this.cA[i%8],B_=i=>chip(this.dB,i)*this.cB[i%8];
+  const R=[['dados A',i=>chip(this.dA,i),G,0],['código A',i=>this.cA[i%8],G,0],['A espalhado',A_,G,0],['dados B',i=>chip(this.dB,i),B,4],['código B',i=>this.cB[i%8],B,4],['B espalhado',B_,B,4],['no ar: A + B',i=>A_(i)+B_(i),INK,8],['ar × código A',i=>(A_(i)+B_(i))*this.cA[i%8],RD,8]];
+  const cur_=clamp(t/12*24,0,24);
+  R.forEach(([nm,fn,c,t0],r)=>{const yc=12+rh*(r+.5),op=t>=t0?1:.15,sc=r>=6?amp/2:amp;g+=txt(8,yc+5,nm,{c:'lbl sm',st:`opacity:${op}`})+ln(x0,yc,x1,yc,'var(--line)',1);
+   let d='';for(let i=0;i<24;i++){const v=fn(i),y=yc-v*sc;d+=(i?'L':'M')+f1(x0+i*cw)+' '+f1(y)+'L'+f1(x0+(i+1)*cw)+' '+f1(y)}g+=`<path d="${d}" style="fill:none;stroke:${c};stroke-width:2.5;opacity:${op}"/>`});
+  const yc=12+rh*8.5;g+=txt(8,yc+5,'soma por bit',{c:'lbl sm',st:`opacity:${t>=8?1:.15}`});
+  for(let b=0;b<3;b++){if(t<8||cur_<(b+1)*8)continue;const s=this.dA[b]*8,x=x0+b*8*cw+cw*2,w=cw*4;g+=rct(x,s>0?yc-rh*.38:yc,w,rh*.38,RD)+txt(x+w/2,yc+5,(s>0?'+':'')+s,{a:'middle',c:'pt',st:'fill:#fff'})}
+  for(let b=1;b<3;b++)g+=ln(x0+b*8*cw,8,x0+b*8*cw,H-8,'var(--line)',1.5,'stroke-dasharray:3 4');
+  return g+ln(x0+cur_*cw,8,x0+cur_*cw,H-8,RD,2)},
+ status(){return `<h3>Receptor de A</h3>${kv('Bits de A enviados','1, 0, 1')}${kv('Somas obtidas','+8, −8, +8')}${kv('Contribuição de B','0 em cada bit')}${kv('Bits recuperados',t>=12?'1, 0, 1':'…')}<p class="note">Códigos de Walsh de 8 chips; +1 representa o bit 1 e −1 o bit 0.</p>`},
+ extra:'<h3>Onde aparece</h3><ul><li>802.11b (DSSS com código de Barker de 11 chips).</li><li>Telefonia 3G (WCDMA, CDMA2000) e GPS.</li><li>Funciona bem só se todos chegarem com potência parecida: daí o controle de potência do CDMA.</li></ul>'},
+
+// 7. UWB
+{key:'uwb',name:'UWB',title:'UWB: pulsos curtíssimos, banda larguíssima',
+ lead:'Quanto mais curto um pulso no tempo, mais larga a faixa de frequências que ele ocupa. O UWB usa isso para transmitir com pouquíssima energia por frequência e medir distâncias com precisão.',
+ dur:15,links:[],
+ sig(){return t<3?20:t<8?20*Math.pow(.5/20,(t-3)/5):.5},
+ steps:[[0,'Uma onda longa, quase contínua, ocupa uma faixa estreita de frequências (gráfico da direita).'],[3,'Quanto mais curto o pulso, mais larga a faixa que ele ocupa. É matemática de Fourier, não escolha de projeto.'],[8,'UWB usa pulsos de nanossegundos: ocupa pelo menos 500 MHz (ou 20% da frequência central), mas com tão pouca energia por frequência que os vizinhos de banda estreita só veem ruído.'],[10.5,'Pulsos curtos marcam o tempo com precisão. Medindo ida e volta, o celular calcula a distância até uma etiqueta com erro de centímetros: em 1 ns a luz anda 30 cm.']],
+ draw(){const s=this.sig(),gw=(W-60)/2,y0=40,h=H*.42,xa=20,xb=40+gw;let g=rct(xa,y0,gw,h,'var(--card)',{r:8})+rct(xb,y0,gw,h,'var(--card)',{r:8})+txt(xa+8,y0+20,'no tempo',{c:'lbl sm'})+txt(xb+8,y0+20,'nas frequências',{c:'lbl sm'});
+  const yc=y0+h*.58;g+=plot(xa+8,xa+gw-8,u=>{const tau=(u-.5)*60;return yc-h*.32*Math.exp(-((tau/s)**2)/2)*Math.cos(2*Math.PI*.25*tau)},300,'stroke:var(--blue);stroke-width:2');
+  const bw=clamp(1/s,.05,2);g+=plot(xb+8,xb+gw-8,u=>{const f=(u-.5)*4;return y0+h-12-(h-44)*Math.exp(-((f/bw)**2)*2)*(t>=8?.35:1)},200,'stroke:var(--red);stroke-width:3');
+  if(t>=8)g+=ln(xb+8,y0+h-12-(h-44)*.4,xb+gw-8,y0+h-12-(h-44)*.4,MU,1.5,'stroke-dasharray:5 5')+txt(xb+gw-12,y0+h-18-(h-44)*.4,'limite de potência',{a:'end',c:'lbl sm'});
+  if(t>=10.5){const yy=H*.82,ax=60,bx=W-80,k=((t-10.5)%2)/2,px=k<.5?lerp(ax,bx,k*2):lerp(bx,ax,(k-.5)*2);g+=txt(ax,yy+34,'celular',{a:'middle',c:'lbl sm'})+txt(bx,yy+34,'etiqueta',{a:'middle',c:'lbl sm'})+rct(ax-8,yy-14,16,28,'var(--card)',{r:4,st:'stroke:var(--ink);stroke-width:2'})+`<circle cx="${bx}" cy="${yy}" r="12" class="dev"/>`+ln(ax,yy,bx,yy,'var(--line)',2,'stroke-dasharray:4 6')+pkt(px,yy,{l:'',w:12,h:12,c:RD})+txt((ax+bx)/2,yy-20,'3 m',{a:'middle',c:'lbl'})}
+  return g},
+ status(){const s=this.sig();return `<h3>Pulso</h3>${kv('Duração',dec(s,s<2?1:0)+' ns')}${kv('Banda ocupada ≈ 1 / duração',s<1?dec(1/s,1)+' GHz':Math.round(1000/s)+' MHz')}${t>=10.5?kv('Ida e volta medida','20 ns')+kv('Distância calculada','20 ns × 30 cm ÷ 2 = 3,0 m'):''}`},
+ extra:'<h3>Onde aparece</h3><ul><li>Localização de curto alcance em celulares e etiquetas (AirTag e similares), chaves digitais de carro.</li><li>Radar que enxerga através de paredes e do solo.</li></ul>'},
+
+// 8. Bluetooth piconet
+{key:'bluetooth',name:'Bluetooth',title:'Piconet Bluetooth: um mestre manda, os outros obedecem',
+ lead:'No Bluetooth clássico, um mestre controla o relógio e decide quem fala em cada slot de tempo. Os escravos são simples e baratos porque nunca disputam o canal.',
+ dur:15,links:[['ms','s1','a'],['ms','s2','a'],['ms','s3','a'],['ms','s4','a'],['ms','br','a'],['m2','br','a'],['m2','s5','a']],
+ nodes:{ms:[.28,.5,'phone','Mestre (celular)'],s1:[0,.05,'gadget','Fone'],s2:[0,.95,'gadget','Relógio'],s3:[.52,.02,'gadget','Teclado'],s4:[.5,.98,'gadget','Mouse'],br:[.78,.4,'gadget','Caixa (ponte)'],m2:[1,.05,'laptop','Mestre 2'],s5:[1,.95,'gadget','Fone 2']},
+ SL:['s1','s3','s4','s2','br'],
+ steps:[[0,'Numa piconet, um mestre (o celular) controla o relógio e a sequência de saltos. Até 7 escravos ativos e até 255 estacionados.'],[1,'O tempo é dividido em slots de 625 µs. Num slot o mestre fala com um escravo; no seguinte, só aquele escravo pode responder.'],[6,'Os escravos nunca falam entre si nem disputam o canal: só obedecem. Isso deixa o chip simples, barato e econômico.'],[10,'Um aparelho pode participar de duas piconets, alternando entre elas, e servir de ponte. Isso forma uma scatternet.']],
+ draw(){let g='';for(let k=0;k<20;k++){const s=k*.5,sl=this.SL[Math.floor(k/2)%5];g+=k%2?air([sl,'ms'],s,.45,'',B):air(['ms',sl],s,.45,'',G)}
+  g+=air(['ms','br'],10,.8,'',G)+air(['br','ms'],10.9,.8,'',B)+badge('br',10,11.8,'na piconet 1',G,1)+air(['m2','br'],12,.8,'',A)+air(['br','m2'],12.9,.8,'',B)+badge('br',12,13.8,'na piconet 2',A,1);
+  const segs=[];for(let k=0;k<20;k++)segs.push([k*.5,k*.5+.5,k%2?B:G,k%2?'E':'M']);return g+tline(20,W-20,H-30,22,10,segs,Math.min(t,10),{cursor:Math.min(t,10)})},
+ status(){const k=Math.floor(t/.5),sl=this.SL[Math.floor(k/2)%5],names={s1:'Fone',s2:'Relógio',s3:'Teclado',s4:'Mouse',br:'Caixa'};return `<h3>Slot ${t<10?k:'—'}</h3>${kv('Quem fala',t>=10?'ponte alternando':k%2?names[sl]+' → mestre':'mestre → '+names[sl])}${kv('Escravos ativos','5 de 7')}${kv('Duração do slot','625 µs')}`},
+ extra:'<h3>SCO x ACL</h3><ul><li><b>SCO:</b> slots reservados para voz; nunca retransmite, porque chegaria tarde demais.</li><li><b>ACL:</b> dados em melhor esforço, com retransmissão.</li><li>O Bluetooth Low Energy (BLE) usa outra organização, com conexões curtas e muito econômicas.</li></ul>'},
+
+// 9. Cells and frequency reuse
+{key:'celulas',name:'Células e reuso',title:'Células e reuso de frequência',
+ lead:'A capacidade da rede celular vem de reutilizar as mesmas frequências em células distantes. Células menores cabem mais vezes na mesma área.',
+ dur:15,links:[],
+ COL:['var(--green)','var(--blue)','var(--amber)','var(--red)','#0891b2','#6b7280','#db2777'],
+ steps:[[0,'Antes (IMTS): uma única antena potente no alto cobria a cidade toda com 23 canais. Quem chegava depois esperava a linha liberar.'],[4,'Com células, a área é dividida em hexágonos. Cada grupo de 7 vizinhos usa conjuntos de frequências diferentes (cores).'],[6.5,'A mesma cor se repete longe o bastante para a interferência ficar baixa. Cada cópia da cor A usa as mesmas frequências ao mesmo tempo.'],[10,'Se uma área lota, a célula é dividida em microcélulas com antenas mais fracas. Aumentar a potência não resolve: ampliaria a interferência com as cores repetidas.']],
+ hexPath(x,y,r){let d='';for(let i=0;i<6;i++){const a=Math.PI/180*(60*i);d+=(i?'L':'M')+f1(x+r*Math.cos(a))+' '+f1(y+r*Math.sin(a))}return d+'Z'},
+ draw(){const cx=W/2,cy=H/2,r=Math.min(W,H)/8.5;let g='';
+  if(t<4){const R=Math.min(W,H)*.46;g+=`<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}" style="fill:color-mix(in srgb,var(--blue) 15%,transparent);stroke:var(--blue);stroke-width:2"/>`+`<circle cx="${f1(cx)}" cy="${f1(cy)}" r="7" style="fill:var(--red)"/>`;for(let i=0;i<40;i++){const a=rand(i)*6.28,d=Math.sqrt(rand(i+50))*R*.95;g+=`<circle cx="${f1(cx+Math.cos(a)*d)}" cy="${f1(cy+Math.sin(a)*d)}" r="4" style="fill:${i<23?'var(--green)':'var(--mute)'}"/>`}return g+badgeAt(cx,24,'23 canais para todos',RD,0)}
+  const cells=[];for(let q=-7;q<=7;q++)for(let rr=-7;rr<=7;rr++){const x=cx+r*1.5*q,y=cy+r*Math.sqrt(3)*(rr+q/2);if(x>-r&&x<W+r&&y>-r&&y<H+r)cells.push([q,rr,x,y])}
+  cells.forEach(([q,rr,x,y])=>{const c=((q+3*rr)%7+7)%7,micro=t>=10&&q===0&&rr===0,hl=within(6.5,10)&&c===0;
+   g+=`<path d="${this.hexPath(x,y,r-1)}" style="fill:${this.COL[c]};opacity:${micro?.08:hl?.6:.28};stroke:var(--card);stroke-width:2"/>`;
+   if(!micro)g+=txt(x,y+5,'ABCDEFG'[c],{a:'middle',c:'lbl'})});
+  if(t>=10){const rs=r/2.65;for(let q=-1;q<=1;q++)for(let rr=-1;rr<=1;rr++){if(Math.abs(q+rr)>1)continue;const x=cx+rs*1.5*q,y=cy+rs*Math.sqrt(3)*(rr+q/2),c=((q+3*rr)%7+7)%7;g+=`<path d="${this.hexPath(x,y,rs-1)}" style="fill:${this.COL[c]};opacity:.75;stroke:var(--card);stroke-width:1.5"/>`}g+=badgeAt(cx,cy+r*1.2,'microcélulas',INK,0)}
+  return g},
+ status(){if(t<4)return `<h3>Uma antena só</h3>${kv('Canais','23')}${kv('Chamadas ao mesmo tempo','23 na cidade toda')}`;const n=t>=10?25:19;return `<h3>Rede celular</h3>${kv('Canais no total','210 (exemplo)')}${kv('Grupos de cor','7, com 30 canais cada')}${kv('Células na área',n)}${kv('Chamadas ao mesmo tempo',(n*30).toLocaleString('pt-BR'))}<p class="note">Números de exemplo, para comparar.</p>`},
+ extra:'<h3>Do 1G ao 5G</h3><ul><li>1G (AMPS): células de 10 a 20 km, voz analógica, 832 canais.</li><li>2G (GSM): cada canal de 200 kHz dividido em 8 slots de tempo.</li><li>5G: picocélulas e femtocélulas, do tamanho de um prédio ou de uma sala.</li></ul>'},
+
+// 10. Handoff
+{key:'handoff',name:'Handoff',title:'Handoff duro × handoff suave',
+ lead:'Quando o aparelho se afasta de uma torre, a chamada precisa passar para a próxima. Em FDM/TDM a troca é abrupta; no CDMA as duas torres atendem juntas por um tempo.',
+ dur:14,links:[],
+ px(){return t<7?lerp(.05,.95,t/7):lerp(.05,.95,(t-7)/7)},
+ nodesAt(){return{t1:[0,.15,'tower','Torre 1'],t2:[1,.15,'tower','Torre 2'],car:[this.px(),.85,'car','']}},
+ con(){const x=this.px();if(t<7)return x<.52?[1]:x<.58?[]:[2];return x<.38?[1]:x<.66?[1,2]:[2]},
+ steps:[[0,'O carro vai da Torre 1 para a Torre 2. Em FDM/TDM, cada torre usa frequências ou slots exclusivos.'],[3.5,'Handoff duro: a central manda o aparelho largar a Torre 1 e entrar na frequência da Torre 2. Por uns 300 ms (no AMPS) a chamada fica sem recurso, e pode cair.'],[7,'No CDMA, todas as torres usam a mesma frequência e separam os aparelhos por código.'],[9.5,'Handoff suave: a Torre 2 começa a ouvir o código do aparelho antes da Torre 1 soltar. Por um tempo as duas atendem juntas, e a troca não é percebida.']],
+ draw(){const p=P('car'),c=this.con();let g='';c.forEach(i=>{const a=P('t'+i);g+=ln(p.x,p.y-S*.4,a.x,a.y-S,i===1?G:B,4,'stroke-dasharray:2 8;stroke-linecap:round')});
+  if(t<7&&c.length===0)g+=badgeAt(p.x,p.y-S*1.6,'sem conexão',RD,0);if(t>=7&&c.length===2)g+=badgeAt(p.x,p.y-S*1.6,'nas duas torres',G,0);
+  return g+txt(16,26,t<7?'Handoff duro (FDM/TDM)':'Handoff suave (CDMA)')},
+ status(){const x=this.px(),r1=-50-30*Math.log10(1+x*40),r2=-50-30*Math.log10(1+(1-x)*40),c=this.con();return `<h3>${t<7?'Duro':'Suave'}</h3>${kv('Sinal da Torre 1',Math.round(r1)+' dBm')}${kv('Sinal da Torre 2',Math.round(r2)+' dBm')}${kv('Conectado a',c.length?c.map(i=>'Torre '+i).join(' e '):'nenhuma')}`},
+ extra:'<h3>Por que o CDMA consegue</h3><ul><li>Não há recurso exclusivo para liberar: a nova torre só precisa começar a decodificar o mesmo código.</li><li>No LTE e no 5G o handoff volta a ser duro, mas muito rápido e preparado com antecedência.</li></ul>'},
+
+// 11. CDMA power control
+{key:'potencia',name:'Controle de potência',title:'Controle de potência no CDMA',
+ lead:'No CDMA todos falam na mesma frequência ao mesmo tempo. Se um aparelho perto da torre gritar, abafa o que está longe. A torre ajusta a potência de cada um cerca de 1500 vezes por segundo.',
+ dur:14,links:[['near','tw','a'],['far','tw','a']],
+ nodes:{tw:[.5,.05,'tower','Estação-base'],near:[.42,.6,'phone','Perto'],far:[0,1,'phone','Longe']},
+ pw(){const k=clamp((t-6)/2,0,1);return{near:lerp(200,2,k),far:lerp(200,300,k)}},
+ steps:[[0,'Os dois aparelhos transmitem com a mesma potência. O de perto chega muito mais forte na torre.'],[2,'Para separar os códigos, a torre precisa de sinais com força parecida. O sinal forte vira ruído alto demais e o aparelho distante some.'],[6,'Controle de potência: a torre manda o de perto baixar e o de longe subir, cerca de 1500 vezes por segundo.'],[9,'Agora os dois chegam com a mesma força e a torre decodifica ambos. Bônus: o aparelho perto economiza bateria.']],
+ draw(){const {near,far}=this.pw(),bh=v=>clamp(Math.log10(v)/Math.log10(300),0,1)*S*2.4;let g='';
+  [['near',near],['far',far]].forEach(([id,v])=>{const p=P(id),h=bh(v);g+=rct(p.x+S*1.1,p.y+S*.9-h,12,h,A,{r:2})+txt(p.x+S*1.1+18,p.y+S*.9,Math.round(v)+' mW',{c:'lbl sm'})});
+  g+=rings('near',0,14,G,.08+.17*clamp(1-(t-6)/2,0,1))+rings('far',0,14,B,.15+.05*clamp((t-6)/2,0,1));
+  return g+badge('tw',6,8,'perto: baixe / longe: suba',A,1)},
+ status(){const {near,far}=this.pw(),rn=10*Math.log10(near)-75,rf=10*Math.log10(far)-105;return `<h3>Na estação-base</h3>${hbar('Recebido do aparelho perto',rn+120,80,G,Math.round(rn)+' dBm')}${hbar('Recebido do aparelho longe',rf+120,80,B,Math.round(rf)+' dBm')}${kv('Diferença',Math.round(rn-rf)+' dB')}${kv('Longe decodificável?',rn-rf<6?'sim':'não')}<p class="note">Perdas de caminho de exemplo: 75 dB perto e 105 dB longe.</p>`},
+ extra:'<h3>Ligação com outras animações</h3><ul><li>É o mesmo problema perto-longe do efeito de captura no Wi‑Fi, resolvido de outro jeito.</li><li>No FDM e no TDM não acontece, porque cada aparelho tem sua frequência ou seu slot.</li></ul>'},
+
+// 12. Satellite orbits
+{key:'satelites',name:'Órbitas',title:'GEO, MEO e LEO: altura, atraso e quantidade de satélites',
+ lead:'Quanto mais alto o satélite, mais área ele cobre e mais devagar anda no céu, mas mais tempo o sinal leva para ir e voltar.',
+ dur:15,links:[],
+ O:[['GEO',35786,3,.4,'#db2777'],['MEO (GPS)',20200,4,.8,'var(--amber)'],['LEO',780,8,5.2,'var(--green)']],
+ steps:[[0,'GEO, a 35 786 km: dá uma volta a cada 24 h, junto com a Terra, e parece parado no céu. Três cobrem quase o planeta todo, mas subir e descer leva uns 240 ms.'],[5,'MEO, como o GPS a 20 200 km: volta a cada 12 h. O GPS usa cerca de 30 satélites para que sempre haja pelo menos 4 visíveis.'],[10,'LEO, entre 500 e 1 200 km: volta em uns 100 minutos e some do horizonte em minutos. O atraso cai para poucos milissegundos, mas são precisas dezenas ou milhares de unidades.']],
+ draw(){const cx=W/2,cy=H/2,re=Math.min(W,H)*.11,rad=[re*3.9,re*2.6,re*1.45],sel=t<5?0:t<10?1:2,te=t*.4;let g='';
+  this.O.forEach((o,i)=>{g+=`<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(rad[i])}" style="fill:none;stroke:${o[4]};stroke-width:${i===sel?3:1.5};stroke-dasharray:${i===sel?'0':'5 6'};opacity:${i===sel?1:.5}"/>`});
+  g+=`<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(re)}" style="fill:color-mix(in srgb,var(--blue) 45%,var(--green))"/>`;
+  const gp=[cx+Math.cos(te)*re,cy+Math.sin(te)*re],gp2=[cx+Math.cos(te+.5)*re,cy+Math.sin(te+.5)*re];g+=`<circle cx="${f1(gp[0])}" cy="${f1(gp[1])}" r="5" style="fill:var(--red)"/><circle cx="${f1(gp2[0])}" cy="${f1(gp2[1])}" r="5" style="fill:var(--red)"/>`;
+  const sp=[];this.O.forEach((o,i)=>{for(let k=0;k<o[2];k++){const a=(i===0?te+.25:t*o[3]*.25)+k*2*Math.PI/o[2],x=cx+Math.cos(a)*rad[i],y=cy+Math.sin(a)*rad[i];if(i===sel)sp.push([x,y,a]);g+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="${i===sel?7:4}" style="fill:${o[4]};stroke:var(--ink);stroke-width:1"/>`}});
+  const tgt=sp.reduce((b,s)=>{const d=Math.abs(Math.atan2(Math.sin(s[2]-te-.25),Math.cos(s[2]-te-.25)));return!b||d<b[3]?[s[0],s[1],s[2],d]:b},null);
+  if(tgt){const per=[2.4,1.8,.6][sel],k=(t%per)/per,up=k<.5,p=up?[lerp(gp[0],tgt[0],k*2),lerp(gp[1],tgt[1],k*2)]:[lerp(tgt[0],gp2[0],(k-.5)*2),lerp(tgt[1],gp2[1],(k-.5)*2)];g+=ln(gp[0],gp[1],tgt[0],tgt[1],MU,1.5,'stroke-dasharray:3 4')+ln(tgt[0],tgt[1],gp2[0],gp2[1],MU,1.5,'stroke-dasharray:3 4')+`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="6" style="fill:var(--red)"/>`}
+  return g+badgeAt(cx,22,this.O[sel][0],INK,0)+txt(W-12,H-12,'fora de escala',{a:'end',c:'lbl sm'})},
+ status(){const sel=t<5?0:t<10?1:2;return `<div class="scroll"><table><thead><tr><th>Órbita</th><th>Altura</th><th>Terra→sat.→Terra</th><th>Satélites</th></tr></thead><tbody>${[['GEO','35 786 km','≈ 240 ms','3'],['MEO (GPS)','20 200 km','≈ 135 ms','≈ 30'],['LEO','500–1 200 km','≈ 3–8 ms','dezenas a milhares']].map((r,i)=>`<tr class="${i===sel?'hl':''}">${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">Atraso mínimo, com o satélite bem em cima (2 × altura ÷ velocidade da luz). Na prática é maior.</p>`},
+ extra:'<h3>Casos</h3><ul><li>Iridium: 66 satélites LEO com enlaces entre satélites; faliu em 1999 e voltou em 2001.</li><li>Globalstar: 48 satélites LEO, mais simples, depende de estações em terra.</li><li>GEO tem vida limitada pelo combustível para manter a posição, uns 10 a 15 anos.</li></ul>'},
+
+// 13. VSAT and hub
+{key:'vsat',name:'VSAT e hub',title:'VSAT: antenas pequenas que conversam passando por um hub',
+ lead:'Uma VSAT é uma antena de cerca de 1 m com uns 1 W de potência. Duas VSATs não têm força para se ouvir pelo satélite, então tudo passa por um hub em terra com antena grande, e o caminho dobra.',
+ dur:12,links:[['va','sat','a'],['vb','sat','a'],['hub','sat','a']],
+ nodes:{sat:[.5,0,'sat','Satélite GEO'],va:[0,.95,'dish','VSAT A'],vb:[.5,.95,'dish','VSAT B'],hub:[1,.9,'dish','Hub',1.7]},
+ leg(){return t<1.5?0:t<4?1:t<6?2:t<7.5?3:4},
+ steps:[[0,'A VSAT A envia para cima, em 14 GHz (banda Ku). A subida até o satélite GEO leva uns 120 ms.'],[1.5,'O satélite é um repetidor simples (bent pipe): amplifica e devolve em outra frequência, 12 GHz, para não se interferir.'],[2.1,'O sinal desce até o hub, que tem antena grande e potência para ouvir o sinal fraco e reenviá-lo forte.'],[4.4,'Sobe de novo e desce até a VSAT B. Quatro trechos: mais de 500 ms no total, contra uns 270 ms de um salto só.'],[8,'Em troca, o equipamento do usuário é barato. É o que leva internet a áreas rurais e ilhas, como fez a Indonésia com suas 13 677 ilhas.']],
+ draw(){return air(['va','sat'],0,1.5,'14 GHz',B)+badge('sat',1.5,2.1,'bent pipe: 14 → 12 GHz',A)+air(['sat','hub'],2.1,1.5,'12 GHz')+badge('hub',3.6,4.4,'amplifica',A,-1)+air(['hub','sat'],4.4,1.5,'14 GHz',B)+air(['sat','vb'],5.9,1.5,'12 GHz')+badge('vb',7.4,9,'chegou',G,1)},
+ status(){const ms=Math.round(Math.min(t,7.4)/7.4*540);return `<h3>Caminho de A até B</h3>${kv('Trechos percorridos',Math.min(4,Math.floor(Math.min(t,7.4)/1.85))+' de 4')}${kv('Atraso acumulado','≈ '+ms+' ms')}${kv('Um salto direto seria','≈ 270 ms')}`},
+ extra:'<h3>Satélite × rede terrestre</h3><ul><li>Satélite ganha em implantação rápida (desastres), lugares sem infraestrutura e difusão para muitos receptores.</li><li>Como qualquer um na área de cobertura recebe o sinal, criptografia é obrigatória.</li></ul>'}
+];
+
+// ---------- engine ----------
+function render(){if(!cur)return;
+  const act=cur.active?cur.active():{n:[],l:[]},nodes=NS();let g=cur.under?cur.under():'';
+  for(const [a,b,k] of (cur.links||[])){const p=P(a),q=P(b),on=act.l.includes(a+'-'+b)||act.l.includes(b+'-'+a);g+=`<line x1="${f1(p.x)}" y1="${f1(p.y)}" x2="${f1(q.x)}" y2="${f1(q.y)}" class="${k==='r'?'wire':k==='n'?'wire thin':'air'}${on?' on':''}"/>`}
+  for(const id in nodes)g+=nodeSvg(id,act.n.includes(id));
+  g+=cur.draw();svg.innerHTML=g;
+  let i=0;cur.steps.forEach((s,j)=>{if(t>=s[0])i=j});
+  if(i!==lastStep){lastStep=i;stepsEl.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===i))}
+  const st=cur.status?cur.status():'';if(st!==lastStatus){statusEl.innerHTML=st;lastStatus=st}
+  if(!dragging)seek.value=t}
+function seekTo(x){t=0;if(cur.reset)cur.reset();if(cur.tick)for(let u=0;u<x;u+=1/30)cur.tick(1/30,u);t=x;render()}
+function select(k){const i=Math.max(0,SC.findIndex(s=>s.key===k));cur=SC[i];
+  $('#sTitle').textContent=cur.title;$('#sLead').textContent=cur.lead;svg.setAttribute('aria-label',cur.title);
+  stepsEl.innerHTML=cur.steps.map((s,j)=>`<li><button type="button" data-j="${j}">${s[1]}</button></li>`).join('');
+  optsEl.innerHTML=cur.opts?cur.opts():'';$('#extra').innerHTML=cur.extra||'';
+  document.querySelectorAll('#nav button').forEach((b,j)=>{b.setAttribute('aria-current',j===i?'true':'false');if(j===i)b.scrollIntoView({block:'nearest',inline:'center'})});
+  seek.max=cur.dur;lastStep=-1;lastStatus='';seekTo(0)}
+function loop(now){const dt=Math.min(.05,(now-last)/1000)*speed;last=now;
+  if(playing&&cur){if(cur.tick)cur.tick(dt,t);t+=dt;if(t>=cur.dur){t=0;if(cur.reset)cur.reset();lastStep=-1}render()}
+  requestAnimationFrame(loop)}
+const setPlay=v=>{playing=v;playB.textContent=v?'Pausar':'Reproduzir'};
+$('#nav').innerHTML=SC.map(s=>`<button type="button" data-k="${s.key}">${s.name}</button>`).join('');
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.k});
+stepsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)seekTo(cur.steps[+b.dataset.j][0]+.01)});
+optsEl.addEventListener('click',e=>{if(cur.onOpt)cur.onOpt(e)});
+optsEl.addEventListener('input',e=>{if(cur.onOpt)cur.onOpt(e)});
+playB.addEventListener('click',()=>setPlay(!playing));
+$('#restart').addEventListener('click',()=>{seekTo(0);setPlay(true)});
+seek.addEventListener('pointerdown',()=>{dragging=true});
+addEventListener('pointerup',()=>{dragging=false});
+seek.addEventListener('input',()=>seekTo(+seek.value));
+$('#spd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.v;document.querySelectorAll('#spd button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'))});
+addEventListener('hashchange',()=>select(location.hash.slice(1)));
+const ro=new ResizeObserver(()=>{W=fig.clientWidth;H=fig.clientHeight;S=Math.max(20,Math.min(36,Math.min(W,H)*.07));mx=Math.max(64,S*1.7+8);mt=S*1.3+30;mb=S+36;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);render()});
+ro.observe(fig);
+setPlay(playing);
+select(location.hash.slice(1));
+requestAnimationFrame(loop);
+
+}
+</script>
+</body>
+</html>

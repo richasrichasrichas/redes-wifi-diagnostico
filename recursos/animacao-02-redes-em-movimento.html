@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redes em movimento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, calm and technical
+   IDEA a metro map: each lesson is a station on one red line
+   PICTURE a live network diagram, large, with frames travelling over cable and radio
+   COLOUR white / night ground, metro red line, blue cable, green radio, amber frames
+   TYPE Figtree 800 + Figtree
+   LAYOUT laptop: diagram left (~64%), steps + live state right; phone: title, diagram, controls, steps */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#4f5661,#a6afbb);--soft:light-dark(#f2f4f7,#171c24);--card:light-dark(#fff,#1d232c);--line:light-dark(#dde1e6,#2b323d);--red:#e6261f;--blue:light-dark(#0a5cff,#4d8dff);--green:light-dark(#00a05a,#22c27c);--amber:#ffb400}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.top{padding-top:clamp(22px,3vw,40px)}
+h1{font:800 clamp(32px,4.4vw,48px)/1.05 Figtree,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.sub{margin:0;color:var(--mute);max-width:62ch}
+.metro{display:flex;overflow-x:auto;padding:14px max(5vw,16px) 6px;scrollbar-width:thin}
+.metro button{flex:1 0 140px;position:relative;background:none;border:0;padding:38px 4px 10px;font-family:inherit;font-weight:700;font-size:15px;line-height:1.2;color:var(--mute);cursor:pointer;min-height:44px}
+.metro button::before{content:"";position:absolute;left:0;right:0;top:15px;height:8px;background:var(--red)}
+.metro button:first-child::before{left:50%}
+.metro button:last-child::before{right:50%}
+.metro button::after{content:"";position:absolute;left:50%;top:7px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--bg);border:4px solid var(--ink)}
+.metro button[aria-current=true]{color:var(--ink)}
+.metro button[aria-current=true]::after{background:var(--ink);box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--red)}
+.metro button:focus-visible{outline:3px solid var(--blue);outline-offset:-3px;border-radius:8px}
+.stage{padding-top:18px;padding-bottom:clamp(28px,4vw,56px)}
+.head h2{font:800 clamp(26px,3.2vw,38px)/1.08 Figtree,sans-serif;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+.head p{margin:0 0 18px;max-width:72ch;color:var(--mute);font-size:17px}
+.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:28px;align-items:start}
+.fig{position:relative;height:clamp(340px,44vw,540px);background:var(--soft);border-radius:16px;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.b{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:700 15px Figtree,sans-serif;cursor:pointer}
+.b.main{background:var(--ink);color:var(--bg);min-width:120px}
+.b:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#seek{flex:1 1 160px;accent-color:var(--red);height:44px;margin:0}
+.spd{display:flex;gap:4px}
+.spd .b{padding:0 12px;min-width:54px}
+.spd .b[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mute)}
+.lg{display:inline-block;width:26px;height:6px;border-radius:3px;vertical-align:middle;margin-right:6px}
+.lg.w{background:var(--blue)}
+.lg.a{height:0;border-top:4px dotted var(--green);border-radius:0}
+.lg.p{width:22px;height:14px;background:var(--amber);border:1.5px solid var(--ink)}
+.lg.k{width:22px;height:14px;background:var(--green);border:1.5px dashed var(--ink)}
+.lg.x{width:22px;height:14px;background:var(--red)}
+.steps{list-style:none;margin:0;padding:0}
+.steps button{display:block;width:100%;text-align:left;background:none;border:0;border-left:4px solid var(--line);padding:10px 10px 10px 16px;color:var(--mute);font:15px/1.45 Figtree,sans-serif;cursor:pointer;min-height:44px}
+.steps button.on{color:var(--ink);border-left-color:var(--red);background:var(--soft);font-weight:600}
+.steps button:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.status{margin-top:18px;padding:16px;border-radius:12px;background:var(--soft)}
+.status:empty{display:none}
+h3{font:800 17px/1.25 Figtree,sans-serif;margin:0 0 8px}
+.kv{display:flex;justify-content:space-between;gap:12px;margin:4px 0;font-size:15px}
+.kv b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:700}
+tr.hl td{background:color-mix(in srgb,var(--amber) 35%,transparent);font-weight:700}
+.meter{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:8px 0}
+.meter i{display:block;height:100%;background:var(--amber)}
+.meter i.full{background:var(--red)}
+.chan{position:relative;height:28px;background:var(--line);border-radius:6px;margin:10px 0 6px;overflow:hidden}
+.chan span{position:absolute;top:0;bottom:0}
+.chan b{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;padding:0;margin:0;font-size:13px;color:var(--mute)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.extra{margin-top:18px;font-size:15px}
+.extra:empty{display:none}
+.extra ul{margin:0;padding-left:20px}
+.extra li{margin:4px 0}
+.scroll{overflow-x:auto}
+.dev{fill:var(--card);stroke:var(--ink);stroke-width:2.5}
+.scr{fill:color-mix(in srgb,var(--blue) 22%,var(--card))}
+.ink{fill:var(--ink)}
+.port,.led{fill:var(--green)}
+.ant{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.arc{fill:none;stroke:var(--green);stroke-width:3;stroke-linecap:round}
+.cloud{fill:color-mix(in srgb,var(--blue) 20%,var(--card))}
+.halo{fill:color-mix(in srgb,var(--amber) 28%,transparent);stroke:var(--amber);stroke-width:2.5}
+.wire{stroke:var(--blue);stroke-width:6;stroke-linecap:round}
+.wire.thin{stroke:var(--red);stroke-width:2.5}
+.wire.on{stroke:var(--amber)}
+.air{stroke:var(--green);stroke-width:3;stroke-dasharray:2 10;stroke-linecap:round}
+.air.on{stroke:var(--amber)}
+svg text{paint-order:stroke;stroke:var(--soft);stroke-width:4px;stroke-linejoin:round}
+.lbl{font:600 14px Figtree,sans-serif;fill:var(--ink)}
+svg .pt{stroke:none;font:700 13px Figtree,sans-serif}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{height:360px}.head p{font-size:16px}table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<header class="band top">
+<h1>Redes em movimento</h1>
+<p class="sub">Seis animações para ver como os dados andam pelo cabo e pelo ar. Escolha uma estação, pause quando quiser e clique em um passo para pular até ele.</p>
+</header>
+<nav class="metro" id="nav" aria-label="Animações"></nav>
+<main class="band stage">
+<div class="head"><h2 id="sTitle"></h2><p id="sLead"></p></div>
+<div class="grid">
+<div>
+<div class="fig" id="fig"><svg id="stage" role="img" aria-label=""></svg></div>
+<div class="ctrl">
+<button class="b main" id="play" type="button">Pausar</button>
+<button class="b" id="restart" type="button">Recomeçar</button>
+<input type="range" id="seek" min="0" max="10" step="0.01" value="0" aria-label="Posição na animação">
+<div class="spd" id="spd"><button class="b" type="button" data-v="0.5" aria-pressed="false">0,5×</button><button class="b" type="button" data-v="1" aria-pressed="true">1×</button><button class="b" type="button" data-v="2" aria-pressed="false">2×</button></div>
+</div>
+<ul class="legend"><li><i class="lg w"></i>cabo</li><li><i class="lg a"></i>rádio (Wi‑Fi)</li><li><i class="lg p"></i>quadro de dados</li><li><i class="lg k"></i>quadro pelo ar / ACK</li><li><i class="lg x"></i>erro ou descarte</li></ul>
+</div>
+<aside>
+<ol class="steps" id="steps"></ol>
+<div class="status" id="status"></div>
+<div class="extra" id="extra"></div>
+</aside>
+</div>
+</main>
+<script>
+{
+// ---------- state ----------
+const $=q=>document.querySelector(q);
+const svg=$('#stage'),fig=$('#fig'),stepsEl=$('#steps'),statusEl=$('#status'),seek=$('#seek'),playB=$('#play');
+let W=800,H=440,S=30,mx=62,mt=52,mb=54,t=0,cur=null,speed=1,last=performance.now(),lastStep=-1,lastStatus='',dragging=false;
+let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- drawing helpers ----------
+const ease=f=>f<.5?2*f*f:1-((2-2*f)**2)/2;
+const f1=v=>v.toFixed(1);
+const within=(a,b)=>t>=a&&t<b;
+const kv=(a,b)=>`<p class="kv"><span>${a}</span><b>${b}</b></p>`;
+const P=id=>{const n=cur.nodes[id];return{x:mx+n[0]*(W-2*mx),y:mt+n[1]*(H-mt-mb)}};
+function pkt(x,y,o){const w=o.w||Math.max(44,o.l.length*8+16),h=o.h||26,c=o.c||'var(--amber)';
+  return `<g transform="translate(${f1(x)},${f1(y)})"><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="6" style="fill:${c};stroke:var(--ink);stroke-width:1.5${o.air?';stroke-dasharray:4 3':''}"/>${o.l?`<text y="5" text-anchor="middle" class="pt" style="fill:${o.tc||'#111'}">${o.l}</text>`:''}</g>`}
+function along(a,b,f,off){const A=P(a),B=P(b),dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,o=off||0;return{x:A.x+dx*f-dy/L*o,y:A.y+dy*f+dx/L*o}}
+function pk(route,t0,hop,o){const k=(t-t0)/hop;if(k<0||k>=route.length-1)return'';const i=Math.floor(k),O=typeof o==='function'?o(k):o,p=along(route[i],route[i+1],ease(k-i),O.off);return pkt(p.x,p.y,O)}
+function hold(id,t0,t1,o){if(t<t0||t>=t1)return'';const p=P(id),O=typeof o==='function'?o():o;return pkt(p.x,p.y-S*1.25-16,O)}
+function badge(id,t0,t1,txt,c,side){if(t<t0||t>=t1)return'';const p=P(id),w=txt.length*7.6+22,sd=side||1;let x=p.x+sd*(S*1.5+w/2);x=Math.min(W-w/2-4,Math.max(w/2+4,x));const y=p.y+S*.15;
+  return `<g transform="translate(${f1(x)},${f1(y)})"><rect x="${f1(-w/2)}" y="-13" width="${f1(w)}" height="26" rx="13" style="fill:${c}"/><text y="5" text-anchor="middle" class="pt" style="fill:${c==='var(--amber)'?'#111':'#fff'}">${txt}</text></g>`}
+function rings(id,t0,t1,c,R,dash){if(t<t0||t>=t1)return'';const p=P(id),m=Math.min(W,H)*R;let g='';
+  for(let i=0;i<3;i++){const q=((t-t0)/1.2+i/3)%1;g+=`<circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="${f1(S+q*m)}" style="fill:none;stroke:${c};stroke-width:3;opacity:${(1-q).toFixed(2)}${dash?';stroke-dasharray:7 6':''}"/>`}return g}
+
+function nodeSvg(id,on){const n=cur.nodes[id],{x,y}=P(id),s=S,k=n[2];
+  const R=(a,b,w,h,c,r)=>`<rect x="${f1(x+a)}" y="${f1(y+b)}" width="${f1(w)}" height="${f1(h)}" rx="${r||0}" class="${c}"/>`;
+  const C=(a,b,r,c)=>`<circle cx="${f1(x+a)}" cy="${f1(y+b)}" r="${f1(r)}" class="${c}"/>`;
+  let g=on?C(0,0,s*1.5,'halo'):'';
+  if(k==='pc')g+=R(-s,-s*.85,2*s,s*1.3,'dev',5)+R(-s+5,-s*.85+5,2*s-10,s*1.3-10,'scr',2)+R(-s*.12,s*.45,s*.24,s*.32,'ink')+R(-s*.5,s*.75,s,5,'ink',2);
+  if(k==='laptop')g+=R(-s*.85,-s*.8,s*1.7,s*1.1,'dev',4)+R(-s*.85+5,-s*.8+5,s*1.7-10,s*1.1-10,'scr',2)+`<path d="M${f1(x-s*1.1)} ${f1(y+s*.32)}h${f1(s*2.2)}l${f1(-s*.15)} ${f1(s*.22)}h${f1(-s*1.9)}z" class="ink"/>`;
+  if(k==='phone')g+=R(-s*.42,-s*.8,s*.84,s*1.6,'dev',7)+R(-s*.42+4,-s*.8+8,s*.84-8,s*1.6-16,'scr',2);
+  if(k==='tablet')g+=R(-s*.7,-s*.85,s*1.4,s*1.7,'dev',8)+R(-s*.7+5,-s*.85+7,s*1.4-10,s*1.7-14,'scr',3);
+  if(k==='switch'){g+=R(-s*1.3,-s*.42,s*2.6,s*.84,'ink',6);for(let i=0;i<6;i++)g+=R(-s*1.05+i*s*.38,-s*.1,s*.22,s*.22,'port',1)}
+  if(k==='router')g+=`<line x1="${f1(x-s*.6)}" y1="${f1(y-s*.4)}" x2="${f1(x-s*.85)}" y2="${f1(y-s*1.15)}" class="ant"/><line x1="${f1(x+s*.6)}" y1="${f1(y-s*.4)}" x2="${f1(x+s*.85)}" y2="${f1(y-s*1.15)}" class="ant"/>`+R(-s*1.1,-s*.4,s*2.2,s*.8,'ink',9)+C(-s*.5,0,s*.09,'led')+C(-s*.2,0,s*.09,'led')+C(s*.1,0,s*.09,'led');
+  if(k==='ap'){const a=s*.45,b=s*.85,y0=y-s*.5;g+=`<path d="M${f1(x-a)} ${f1(y0)}Q${f1(x)} ${f1(y0-a)} ${f1(x+a)} ${f1(y0)}M${f1(x-b)} ${f1(y0-s*.1)}Q${f1(x)} ${f1(y0-b*.95)} ${f1(x+b)} ${f1(y0-s*.1)}" class="arc"/><ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(s)}" ry="${f1(s*.42)}" class="dev"/>`+C(0,0,s*.1,'led')}
+  if(k==='cloud')g+=`<g class="cloud">${C(-s*.6,s*.1,s*.55,'')}${C(0,-s*.2,s*.75,'')}${C(s*.65,s*.1,s*.5,'')}${R(-s*1.1,s*.05,s*2.2,s*.55,'',s*.27)}</g>`;
+  if(k==='printer')g+=R(-s*.6,-s*.95,s*1.2,s*.55,'dev',2)+R(-s,-s*.45,2*s,s*.95,'dev',6)+R(-s*.6,s*.12,s*1.2,s*.12,'ink',2)+C(s*.7,-s*.2,s*.08,'led');
+  if(k==='micro')g+=R(-s*1.15,-s*.65,s*2.3,s*1.3,'dev',6)+R(-s*.95,-s*.45,s*1.35,s*.9,'scr',3)+C(s*.72,-s*.2,s*.14,'ink')+C(s*.72,s*.22,s*.14,'ink');
+  const ly={switch:.42,router:.4,ap:.42,cloud:.65,micro:.65}[k]||.9;
+  return g+`<text x="${f1(x)}" y="${f1(y+s*ly+20)}" text-anchor="middle" class="lbl">${n[3]}</text>`}
+
+// ---------- scenes ----------
+const G='var(--green)',A='var(--amber)',B='var(--blue)',RD='var(--red)';
+const SC=[
+{key:'cabeada',name:'Cabeada',title:'Como funciona uma rede cabeada',
+ lead:'Cada aparelho tem o próprio cabo até uma porta do switch. O switch aprende em qual porta está cada endereço MAC e entrega cada quadro só ao destino certo.',
+ dur:14,
+ nodes:{pc1:[0,.1,'pc','PC 1'],pc2:[0,.9,'pc','PC 2'],pc3:[.4,0,'pc','PC 3'],prn:[.4,1,'printer','Impressora'],sw:[.4,.5,'switch','Switch'],rt:[.72,.5,'router','Roteador'],net:[1,.5,'cloud','Internet']},
+ links:[['pc1','sw','r'],['pc2','sw','r'],['pc3','sw','r'],['prn','sw','r'],['sw','rt','r'],['rt','net','r']],
+ steps:[[0,'O PC 1 monta um quadro Ethernet com o MAC de origem (A) e o de destino (C, o PC 3).'],[2,'O quadro vira sinal elétrico e corre pelo cabo de par trançado até a porta 1 do switch.'],[4,'O switch lê o MAC de destino e consulta a tabela MAC: o PC 3 está na porta 3.'],[5.5,'Encaminha só pela porta 3. PC 2 e impressora nem veem o quadro, diferente de um hub antigo.'],[7.5,'Full-duplex: o cabo tem pares separados para enviar e receber, então ida e volta acontecem juntas, sem colisão.'],[10,'Para a internet, o quadro vai à porta do roteador. Ele lê o endereço IP e manda o pacote para fora da rede local.']],
+ active(){if(t<2)return{n:['pc1'],l:[]};if(t<4)return{n:[],l:['pc1-sw']};if(t<5.5)return{n:['sw'],l:[]};if(t<7.5)return{n:[],l:['sw-pc3']};if(t<10)return{n:[],l:['pc1-sw','pc3-sw']};return{n:within(12.4,13.4)?['rt']:[],l:['pc2-sw','sw-rt','rt-net']}},
+ draw(){const D={l:'A → C'},Rp={l:'C → A',c:G,tc:'#fff'};
+  return hold('pc1',0,2,D)+pk(['pc1','sw'],2,2,D)+hold('sw',4,5.5,D)+badge('sw',4.3,5.5,'porta 3',RD)+pk(['sw','pc3'],5.5,2,D)
+   +pk(['pc3','sw','pc1'],7.5,1.2,Object.assign({off:12},Rp))+pk(['pc1','sw','pc3'],7.5,1.2,Object.assign({off:12},D))
+   +pk(['pc2','sw','rt','net'],10,1.3,{l:'IP',c:B,tc:'#fff'})+badge('rt',12.4,13.4,'rota',RD)},
+ status(){const h=within(4,7.5)?'3':within(8.4,9.6)?'1':within(10.9,12.4)?'5':'';const rows=[['1','PC 1','A'],['2','PC 2','B'],['3','PC 3','C'],['4','Impressora','D'],['5','Roteador','E']];
+  return `<h3>Tabela MAC do switch</h3><table><thead><tr><th>Porta</th><th>Aparelho</th><th>MAC</th></tr></thead><tbody>${rows.map(r=>`<tr class="${r[0]===h?'hl':''}"><td>${r[0]}</td><td>${r[1]}</td><td>3c:52:…:0${r[2]}</td></tr>`).join('')}</tbody></table><p class="note">Cada porta: 1 Gbps, full-duplex. MACs de exemplo.</p>`},
+ extra:'<h3>Por que o cabo é estável</h3><ul><li>Cada porta do switch é um caminho exclusivo: ninguém disputa o meio.</li><li>Cat5e e Cat6 levam 1 Gbps até 100 m; Cat6a leva 10 Gbps nessa distância.</li><li>Os pares trançados cancelam boa parte do ruído elétrico.</li></ul>'},
+
+{key:'wireless',name:'Wireless',title:'Como funciona uma rede wireless',
+ lead:'No Wi‑Fi todos dividem o mesmo canal de rádio. Para não falarem ao mesmo tempo, cada aparelho escuta antes, espera um tempo aleatório e só então transmite. Cada quadro recebido é confirmado com um ACK.',
+ dur:15,
+ nodes:{ap:[.5,.42,'ap','Ponto de acesso'],ph:[.04,.05,'phone','Celular'],lt:[.96,.05,'laptop','Notebook'],tb:[.06,.95,'tablet','Tablet'],sw:[.92,.95,'switch','Switch']},
+ links:[['ph','ap','a'],['lt','ap','a'],['tb','ap','a'],['ap','sw','r']],
+ steps:[[0,'O celular quer enviar. Antes, escuta o canal (CSMA/CA): o ar é um meio compartilhado e só um aparelho fala por vez.'],[2.5,'Canal livre: sorteia um tempo aleatório (backoff) e faz a contagem regressiva, para não começar junto com outro aparelho.'],[4.5,'Transmite o quadro por ondas de rádio. Os outros ouvem o cabeçalho e ficam quietos pelo tempo reservado (NAV).'],[7,'O AP confere o quadro (CRC) e, após um intervalo curtíssimo (SIFS), devolve um ACK. Sem ACK, o celular entenderia que o quadro se perdeu.'],[8.5,'O AP repassa o dado para a rede cabeada.'],[11,'Agora é a vez do notebook: escuta, espera, fala, recebe ACK. Por isso o Wi‑Fi é half-duplex e a banda é dividida entre todos.']],
+ active(){if(t<4.5)return{n:['ph'],l:[]};if(t<7)return{n:[],l:['ph-ap']};if(t<7.4)return{n:['ap'],l:[]};if(t<8.5)return{n:[],l:['ph-ap']};if(t<11)return{n:[],l:['ap-sw']};if(t<13)return{n:['lt'],l:[]};return{n:[],l:['lt-ap']}},
+ draw(){return rings('ph',0,2.5,B,.1,1)+badge('ph',0,2.5,'ouvindo',B)+badge('ph',2.5,4.5,'backoff '+Math.max(0,5-Math.floor((t-2.5)/.4)),A)
+  +rings('ph',4.5,7,G,.4)+pk(['ph','ap'],4.5,2.5,{l:'dados',air:1})
+  +badge('lt',4.6,8.5,'NAV: aguarda',A,-1)+badge('tb',4.6,8.5,'NAV: aguarda',A)
+  +badge('ap',7,7.6,'CRC ok',G)+rings('ap',7.4,8.5,G,.25)+pk(['ap','ph'],7.4,1.1,{l:'ACK',c:G,tc:'#fff',air:1})
+  +pk(['ap','sw'],8.6,2,{l:'dados',c:B,tc:'#fff'})
+  +rings('lt',11,12,B,.1,1)+badge('lt',11,12,'ouvindo',B,-1)+badge('lt',12,13,'backoff '+Math.max(0,3-Math.floor((t-12)/.34)),A,-1)
+  +rings('lt',13,14.3,G,.4)+pk(['lt','ap'],13,1.3,{l:'dados',air:1})+badge('ph',13,15,'NAV: aguarda',A)+badge('tb',13,15,'NAV: aguarda',A)
+  +pk(['ap','lt'],14.3,.7,{l:'ACK',c:G,tc:'#fff',air:1})},
+ status(){const seg=[[4.5,7,G],[7.4,8.5,A],[13,14.3,B],[14.3,15,A]];const who=within(4.5,7)?'celular':within(7.4,8.5)||within(14.3,15)?'AP (ACK)':within(13,14.3)?'notebook':'ninguém';
+  return `<h3>Canal 6 (2,4 GHz)</h3>${kv('Estado',who==='ninguém'?'livre':'ocupado')}${kv('Falando agora',who)}<div class="chan">${seg.map(s=>`<span style="left:${s[0]/15*100}%;width:${(s[1]-s[0])/15*100}%;background:${s[2]}"></span>`).join('')}<b style="left:${f1(t/15*100)}%"></b></div><ul class="key"><li><i style="background:var(--green)"></i>celular</li><li><i style="background:var(--blue)"></i>notebook</li><li><i style="background:var(--amber)"></i>ACK do AP</li></ul>`},
+ extra:'<h3>Faixas de frequência</h3><ul><li>2,4 GHz: alcança mais longe e atravessa paredes, mas tem poucos canais e muita interferência.</li><li>5 GHz e 6 GHz: mais canais e mais velocidade, com alcance menor.</li><li>Quanto mais aparelhos no mesmo canal, mais tempo cada um espera a sua vez.</li></ul>'},
+
+{key:'conversa',name:'Como conversam',title:'Como a rede cabeada e a wireless conversam',
+ lead:'O ponto de acesso é a ponte entre o ar e o cabo. Ele troca o envelope do quadro (802.11 ↔ Ethernet) e mantém o conteúdo, então os dois lados formam uma só rede local.',
+ dur:15,
+ nodes:{lt:[0,.12,'laptop','Notebook'],ap:[.32,.12,'ap','Ponto de acesso'],sw:[.56,.62,'switch','Switch'],pc:[.22,.95,'pc','PC'],rt:[.84,.62,'router','Roteador'],net:[1,.08,'cloud','Internet']},
+ links:[['lt','ap','a'],['ap','sw','r'],['pc','sw','r'],['sw','rt','r'],['rt','net','r']],
+ steps:[[0,'O notebook envia ao PC um quadro Wi‑Fi (802.11) pelo ar. Ele carrega três endereços: notebook, AP e PC.'],[2.5,'O AP funciona como ponte (bridge): retira o cabeçalho 802.11 e remonta o quadro como Ethernet (802.3). Dados e IPs não mudam.'],[4.5,'O switch entrega pela porta do PC. Para o PC, o notebook é só mais um aparelho da mesma rede (ex.: 192.168.0.x).'],[7.5,'A resposta faz o caminho inverso: Ethernet até o AP, que converte de volta para 802.11 e transmite pelo ar.'],[11,'Para a internet, o roteador troca o IP privado pelo IP público (NAT). Em casa, AP, switch e roteador costumam ficar na mesma caixa.']],
+ active(){if(t<2.5)return{n:[],l:['lt-ap']};if(t<4.5)return{n:['ap'],l:[]};if(t<7.5)return{n:[],l:['ap-sw','sw-pc']};if(t<9.9)return{n:[],l:['pc-sw','sw-ap']};if(t<11.2)return{n:[],l:['ap-lt']};if(t<13.7)return{n:[],l:['lt-ap','ap-sw','sw-rt']};return{n:['rt'],l:['rt-net']}},
+ draw(){const W1={l:'802.11',c:G,tc:'#fff',air:1},E={l:'Ethernet'};
+  return rings('lt',0,2.5,G,.3)+pk(['lt','ap'],0,2.5,W1)+hold('ap',2.5,4.5,()=>t<3.5?W1:E)+badge('ap',2.6,4.5,'bridge',RD)
+   +pk(['ap','sw','pc'],4.5,1.5,E)+pk(['pc','sw','ap'],7.5,1.2,{l:'Ethernet',c:B,tc:'#fff'})
+   +rings('ap',9.9,11.2,G,.3)+pk(['ap','lt'],9.9,1.3,W1)
+   +rings('lt',11,12,G,.25)+pk(['lt','ap'],11,1,W1)+pk(['ap','sw','rt'],12,.85,E)+badge('rt',13.6,15,'NAT',RD)+pk(['rt','net'],13.8,1.1,{l:'IP público',c:B,tc:'#fff'})},
+ status(){const fmt=t>=13.8?'pacote IP rumo à internet':(t<3.5||within(9.9,12))?'802.11 (no ar)':'Ethernet (no cabo)';
+  return `<h3>Onde está o quadro</h3>${kv('Formato agora',fmt)}${kv('Rede local','192.168.0.0/24')}${kv('IP do notebook','192.168.0.23')}${kv('IP do PC','192.168.0.10')}<p class="note">Endereços de exemplo.</p>`},
+ extra:'<h3>Cabo x Wi‑Fi</h3><div class="scroll"><table><thead><tr><th></th><th>Cabo</th><th>Wi‑Fi</th></tr></thead><tbody><tr><td>Padrão</td><td>IEEE 802.3</td><td>IEEE 802.11</td></tr><tr><td>Meio</td><td>cobre ou fibra</td><td>ondas de rádio</td></tr><tr><td>Envia e recebe</td><td>ao mesmo tempo</td><td>um de cada vez</td></tr><tr><td>Acesso ao meio</td><td>porta exclusiva</td><td>CSMA/CA, disputa</td></tr><tr><td>Confirmação</td><td>não precisa</td><td>ACK por quadro ou bloco</td></tr><tr><td>Endereços MAC</td><td>2</td><td>3 ou 4</td></tr></tbody></table></div>'},
+
+{key:'congestao',name:'Congestionamento',title:'Como um congestionamento acontece',
+ lead:'Congestionamento é quando chega ao roteador mais tráfego do que o link de saída consegue escoar. Os pacotes fazem fila, o atraso cresce e, com a fila cheia, começam os descartes.',
+ dur:19,
+ nodes:{s1:[0,0,'pc','PC 1'],s2:[0,.34,'pc','PC 2'],s3:[0,.67,'pc','Console'],s4:[0,1,'pc','Smart TV'],rt:[.42,.5,'router','Roteador'],net:[1,.5,'cloud','Internet']},
+ links:[['s1','rt','r'],['s2','rt','r'],['s3','rt','r'],['s4','rt','r'],['rt','net','n']],
+ steps:[[0,'Pouco tráfego: só o PC 1 envia. Os pacotes passam pelo roteador sem esperar.'],[4,'Todos enviam ao mesmo tempo. A entrada soma mais do que o link de saída aguenta: forma-se uma fila (buffer) e a latência sobe.'],[8.8,'Buffer cheio: os pacotes que chegam são descartados. É aqui que o vídeo trava e o jogo dá lag.'],[13,'O TCP percebe as perdas (ACKs que não chegam) e reduz a velocidade de envio. A fila esvazia e a rede se estabiliza.']],
+ reset(){this.s={fly:[],out:[],drop:[],q:0,acc:[0,.3,.55,.8],svc:0,lost:0}},
+ rate(x){return x<4?[1.2,0,0,0]:x<13?[1.25,1.25,1.25,1.25]:[.45,.45,.45,.45]},
+ tick(dt,x){const s=this.s,r=this.rate(x),ids=['s1','s2','s3','s4'],per=1/3.2;
+  r.forEach((v,i)=>{s.acc[i]+=v*dt;if(s.acc[i]>=1){s.acc[i]-=1;s.fly.push({id:ids[i],t0:x})}});
+  s.fly=s.fly.filter(p=>{if(x-p.t0<.9)return true;if(s.q<8)s.q++;else{s.lost++;s.drop.push({t0:x})}return false});
+  s.svc+=dt;if(s.q>0&&s.svc>=per){s.q--;s.svc-=per;s.out.push({t0:x})}else if(s.q===0)s.svc=Math.min(s.svc,per);
+  s.out=s.out.filter(p=>x-p.t0<1);s.drop=s.drop.filter(p=>x-p.t0<.9)},
+ active(){return{n:this.s.q>=8?['rt']:[],l:[]}},
+ draw(){const s=this.s,Rp=P('rt'),N=P('net'),sm={l:'',w:20,h:14};let g='';
+  const x0=Rp.x+S*1.3,x1=N.x-S*1.6,n=8,gp=4,w=Math.max(6,Math.min(26,(x1-x0)/n-gp)),tot=n*(w+gp)-gp,sx=(x0+x1)/2-tot/2,y=Rp.y-S-40;
+  g+=`<text x="${f1(sx)}" y="${f1(y-8)}" class="lbl">Fila</text>`;
+  for(let i=0;i<n;i++)g+=`<rect x="${f1(sx+i*(w+gp))}" y="${f1(y)}" width="${f1(w)}" height="24" rx="3" style="fill:${i<s.q?(s.q>=8?RD:A):'var(--card)'};stroke:var(--ink);stroke-width:1.5"/>`;
+  g+=`<text x="${f1((Rp.x+N.x)/2)}" y="${f1(Rp.y+24)}" text-anchor="middle" class="lbl">100 Mbps</text>`;
+  const m=along('s2','rt',.5,-14);g+=`<text x="${f1(m.x)}" y="${f1(m.y)}" text-anchor="middle" class="lbl">1 Gbps</text>`;
+  for(const p of s.fly){const q=along(p.id,'rt',ease(Math.min(1,(t-p.t0)/.9)));g+=pkt(q.x,q.y,sm)}
+  for(const p of s.out){const q=along('rt','net',Math.min(1,t-p.t0));g+=pkt(q.x,q.y,sm)}
+  for(const p of s.drop){const k=Math.min(1,(t-p.t0)/.9);g+=`<g style="opacity:${(1-k).toFixed(2)}">${pkt(Rp.x+S*.3,Rp.y+S*.7+k*70,{l:'',w:20,h:14,c:RD})}</g>`}
+  return g},
+ status(){const s=this.s,inp=this.rate(t).reduce((a,b)=>a+b,0),c=v=>v.toFixed(2).replace('.',',');
+  return `<h3>Dentro do roteador</h3><div class="meter"><i class="${s.q>=8?'full':''}" style="width:${s.q/8*100}%"></i></div>${kv('Fila (buffer)',s.q+' de 8')}${kv('Chegando',c(inp)+' pac/s')}${kv('Saída máxima','3,20 pac/s')}${kv('Atraso extra na fila',s.q*30+' ms')}${kv('Descartados',s.lost)}<p class="note">Valores ilustrativos, em escala reduzida.</p>`},
+ extra:'<h3>Possíveis motivos</h3><ul><li><b>Gargalo de banda:</b> a saída é mais lenta que a soma das entradas (plano de internet, porta de 100 Mbps, link entre prédios).</li><li><b>Muitos aparelhos ao mesmo tempo:</b> streaming, chamadas de vídeo e atualizações juntas.</li><li><b>Tráfego em rajada:</b> backups, downloads grandes, sincronização com a nuvem.</li><li><b>Bufferbloat:</b> buffer grande demais segura pacotes por muito tempo e a latência dispara mesmo sem perda.</li><li><b>Wi‑Fi fraco:</b> sinal ruim ou interferência derruba a taxa e o Wi‑Fi vira o gargalo.</li><li><b>Loop de rede:</b> sem STP, quadros de broadcast circulam sem fim e lotam os links.</li><li><b>Equipamento no limite:</b> CPU do roteador sobrecarregada com NAT, VPN ou firewall.</li><li><b>Fora de casa:</b> provedor ou servidor de destino congestionado no horário de pico.</li></ul>'},
+
+{key:'colisao',name:'Colisão',title:'Como uma colisão acontece no Wi‑Fi',
+ lead:'Colisão é quando dois aparelhos transmitem no mesmo canal ao mesmo tempo e os sinais se misturam no receptor. No Wi‑Fi ninguém percebe na hora: a pista é o ACK que não chega.',
+ dur:17,
+ nodes:{ph:[0,.08,'phone','Celular'],lt:[0,.92,'laptop','Notebook'],ap:[.78,.5,'ap','Ponto de acesso']},
+ links:[['ph','ap','a'],['lt','ap','a']],
+ steps:[[0,'Celular e notebook querem enviar ao mesmo tempo. Os dois escutam o canal e o encontram livre.'],[2,'Cada um sorteia um backoff. Por azar, os dois tiram o mesmo número (4) e zeram juntos.'],[4,'Os dois transmitem ao mesmo tempo. O rádio não consegue escutar enquanto fala, então nenhum percebe o choque.'],[6.5,'No AP os dois sinais se somam e viram ruído. Nenhum quadro é entendido: o CRC falha e não sai ACK.'],[8,'Os dois esperam o ACK, que não vem, e concluem que o quadro se perdeu.'],[10,'A janela dobra (15 → 31) e cada um sorteia de novo: o celular tira 2, o notebook tira 9. O celular zera primeiro e transmite; o notebook ouve o canal ocupado e congela a contagem em 7.'],[12.9,'O AP recebe o quadro do celular inteiro e confirma com ACK.'],[14,'Canal livre de novo: o notebook retoma do 7 (não sorteia outro), zera e transmite sem colisão.']],
+ active(){if(t<4)return{n:['ph','lt'],l:[]};if(t<6.5)return{n:[],l:['ph-ap','lt-ap']};if(t<8)return{n:['ap'],l:[]};if(t<10)return{n:['ph','lt'],l:[]};if(t<11)return{n:['ph'],l:[]};if(t<14)return{n:[],l:['ph-ap']};return{n:[],l:['lt-ap']}},
+ draw(){const p=P('ap'),cd=(n,t0,st)=>Math.max(0,n-Math.floor((t-t0)/st));let g='';
+  if(within(6.4,8)){const k=(t-6.4)/1.6,n=16;let pts='';for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=S*(i%2?1.25:2.1)*(1+.12*Math.sin(t*20));pts+=`${f1(p.x+Math.cos(a)*r)},${f1(p.y+Math.sin(a)*r)} `}
+   g+=`<polygon points="${pts}" style="fill:var(--red);fill-opacity:.3;stroke:var(--red);stroke-width:3;opacity:${(1-k*.6).toFixed(2)}"/>`}
+  if(within(6.5,10))for(const id of ['ph','lt']){const L=P(id),q=(t-6.5)/3.5;g+=`<circle cx="${f1(L.x)}" cy="${f1(L.y)}" r="${f1(S*1.6)}" pathLength="100" transform="rotate(-90 ${f1(L.x)} ${f1(L.y)})" style="fill:none;stroke:var(--red);stroke-width:4;stroke-dasharray:${f1(q*100)} 100"/>`}
+  return g+rings('ph',0,2,B,.1,1)+rings('lt',0,2,B,.1,1)+badge('ph',0,2,'ouvindo',B)+badge('lt',0,2,'ouvindo',B)
+   +badge('ph',2,4,'backoff '+cd(4,2,.4),A)+badge('lt',2,4,'backoff '+cd(4,2,.4),A)
+   +rings('ph',4,6.5,G,.35)+rings('lt',4,6.5,B,.35)
+   +pk(['ph','ap'],4,2.5,k=>({l:'quadro A',air:1,c:k>.8?RD:G,tc:'#fff'}))+pk(['lt','ap'],4,2.5,k=>({l:'quadro B',air:1,c:k>.8?RD:B,tc:'#fff'}))
+   +badge('ap',6.5,8,'colisão',RD,-1)+badge('ph',6.6,10,'sem ACK',A)+badge('lt',6.6,10,'sem ACK',A)
+   +badge('ph',10,11,'backoff '+cd(2,10,.34),A)+badge('lt',10,11,'backoff '+cd(9,10,.34),A)+badge('lt',11,14,'backoff 7 pausado',A)
+   +rings('ph',11,12.8,G,.35)+pk(['ph','ap'],11,1.8,{l:'quadro A',air:1,c:G,tc:'#fff'})
+   +rings('ap',12.9,13.9,G,.25)+pk(['ap','ph'],12.9,1,{l:'ACK',c:G,tc:'#fff',air:1})
+   +badge('lt',14,15.2,'backoff '+cd(7,14,.17),A)
+   +rings('lt',15.2,16.5,B,.35)+pk(['lt','ap'],15.2,1.3,{l:'quadro B',air:1,c:B,tc:'#fff'})
+   +pk(['ap','lt'],16.5,.5,{l:'ACK',c:G,tc:'#fff',air:1})},
+ status(){const ch=within(4,6.5)?'dois falando: colisão':within(6.5,8)?'ruído no AP':within(11,12.8)?'celular transmitindo':(within(12.9,13.9)||within(16.5,17))?'AP enviando ACK':within(15.2,16.5)?'notebook transmitindo':'livre';
+  return `<h3>Canal</h3>${kv('Estado',ch)}${kv('Colisões',t>=6.5?1:0)}<h3 style="margin-top:12px">Janela de contenção</h3>${kv('Celular',(t<10||t>=13.9?15:31)+' slots')}${kv('Notebook',(t<10?15:31)+' slots')}`},
+ extra:'<h3>Colisão no cabo e no ar</h3><ul><li><b>Cabo com hub (Ethernet antiga, half-duplex):</b> usa CSMA/CD. O aparelho detecta a colisão enquanto transmite, envia um sinal de jam, para e faz backoff.</li><li><b>Cabo com switch (full-duplex):</b> cada porta é exclusiva e tem pares separados para ida e volta, então não há colisão.</li><li><b>Wi‑Fi:</b> usa CSMA/CA. Como não detecta a colisão durante o envio, tenta evitá-la com escuta e backoff, e só descobre pela falta de ACK.</li><li><b>Nó oculto:</b> dois aparelhos que não se ouvem (parede, distância) colidem no AP. O RTS/CTS resolve: o AP anuncia quem pode falar e todos o ouvem.</li><li>Quanto mais aparelhos no canal, maior a chance de dois sortearem o mesmo backoff.</li></ul>'},
+
+{key:'retransmissao',name:'Retransmissão',title:'Como uma retransmissão acontece no Wi‑Fi',
+ lead:'No ar, um quadro pode chegar com bits trocados por ruído ou colisão. O Wi‑Fi não espera o TCP: se o ACK não vem, o próprio aparelho repete o quadro, com mais paciência a cada tentativa e, se preciso, mais devagar.',
+ dur:16,
+ nodes:{lt:[0,.72,'laptop','Notebook'],ap:[1,.72,'ap','Ponto de acesso'],mw:[.5,0,'micro','Micro-ondas']},
+ links:[['lt','ap','a']],
+ steps:[[0,'Tentativa 1: o notebook envia o quadro nº 42 a 866 Mbps e começa a contar o tempo de espera pelo ACK.'],[2.7,'O micro-ondas emite ruído na mesma faixa de 2,4 GHz e corrompe bits. O AP calcula o CRC, vê o erro e descarta o quadro, sem enviar ACK.'],[4.5,'O tempo de espera estoura. Para o notebook, silêncio significa perda.'],[6.5,'Dobra a janela de contenção (15 → 31 → 63...), sorteia um backoff maior e baixa a taxa para uma modulação mais robusta.'],[8.5,'Tentativa 2: mesmo quadro, mesmo número de sequência, agora com o bit Retry = 1 para o AP descartar duplicatas.'],[11.2,'Chegou íntegro: CRC ok, o AP responde com ACK e o notebook volta a janela ao valor inicial.'],[13.5,'Se falhar até o limite (cerca de 7 tentativas), o Wi‑Fi desiste e sobra para o TCP recuperar, bem mais devagar. Muitas retransmissões = Wi‑Fi lento.']],
+ active(){if(t<2.7)return{n:[],l:['lt-ap']};if(t<4.5)return{n:['ap'],l:[]};if(t<8.5)return{n:['lt'],l:[]};if(t<11.2)return{n:[],l:['lt-ap']};if(t<13.5)return{n:['ap'],l:['lt-ap']};return{n:[],l:[]}},
+ draw(){const L=P('lt');let g=rings('lt',.3,2.7,G,.3)+rings('mw',.8,3.2,RD,.5,1)+badge('mw',.8,3.2,'ruído',RD)
+   +pk(['lt','ap'],.3,2.4,k=>({l:'nº 42',air:1,c:k>.45?RD:G,tc:'#fff'}))
+   +hold('ap',2.7,4.5,{l:'nº 42',c:RD,tc:'#fff'})+badge('ap',2.8,4.5,'CRC falhou',RD,-1);
+  if(within(2.7,6.5)){const p=(t-2.7)/3.8;g+=`<circle cx="${f1(L.x)}" cy="${f1(L.y)}" r="${f1(S*1.7)}" pathLength="100" transform="rotate(-90 ${f1(L.x)} ${f1(L.y)})" style="fill:none;stroke:var(--red);stroke-width:4;stroke-dasharray:${f1(p*100)} 100"/>`}
+  return g+badge('lt',2.8,6.5,within(6,6.5)?'timeout':'esperando ACK',A)+badge('lt',6.5,8.5,'backoff '+Math.max(0,9-Math.floor((t-6.5)/.21)),A)
+   +rings('lt',8.6,11,G,.3)+pk(['lt','ap'],8.6,2.4,{l:'nº 42 R',air:1,c:G,tc:'#fff'})
+   +badge('ap',11,12.8,'CRC ok',G,-1)+rings('ap',11.4,12.8,G,.3)+pk(['ap','lt'],11.4,1.4,{l:'ACK',c:G,tc:'#fff',air:1})},
+ status(){const st=t<2.7?'transmitindo':t<6.5?'aguardando ACK':t<8.5?'backoff':t<11.2?'retransmitindo':t<12.8?'ACK recebido':'entregue';
+  return `<h3>Estado do notebook</h3>${kv('Tentativa',(t<8.5?1:2)+' de 7')}${kv('Janela de contenção',(t<6.5||t>=12.8?15:31)+' slots')}${kv('Taxa de transmissão',t<6.5?'866 Mbps':'433 Mbps')}${kv('Bit Retry',t<8.5?'0':'1')}${kv('Situação',st)}`},
+ extra:'<h3>O que costuma causar retransmissões</h3><ul><li>Interferência na mesma faixa: micro-ondas, Bluetooth, redes vizinhas no mesmo canal.</li><li>Sinal fraco: distância, paredes, lajes e espelhos.</li><li>Nó oculto: dois aparelhos que não se ouvem transmitem juntos e colidem no AP.</li><li>Canal lotado: muitas redes e aparelhos disputando o mesmo ar.</li></ul>'}
+];
+
+// ---------- engine ----------
+function render(){if(!cur)return;
+  const act=cur.active?cur.active():{n:[],l:[]};let g='';
+  for(const [a,b,k] of cur.links){const p=P(a),q=P(b),on=act.l.includes(a+'-'+b)||act.l.includes(b+'-'+a);
+    g+=`<line x1="${f1(p.x)}" y1="${f1(p.y)}" x2="${f1(q.x)}" y2="${f1(q.y)}" class="${k==='a'?'air':'wire'}${k==='n'?' thin':''}${on?' on':''}"/>`}
+  for(const id in cur.nodes)g+=nodeSvg(id,act.n.includes(id));
+  g+=cur.draw();svg.innerHTML=g;
+  let i=0;cur.steps.forEach((s,j)=>{if(t>=s[0])i=j});
+  if(i!==lastStep){lastStep=i;stepsEl.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===i))}
+  const st=cur.status?cur.status():'';if(st!==lastStatus){statusEl.innerHTML=st;lastStatus=st}
+  if(!dragging)seek.value=t}
+function seekTo(x){t=0;if(cur.reset)cur.reset();if(cur.tick)for(let u=0;u<x;u+=1/30)cur.tick(1/30,u);t=x;render()}
+function select(k){const i=Math.max(0,SC.findIndex(s=>s.key===k));cur=SC[i];
+  $('#sTitle').textContent=cur.title;$('#sLead').textContent=cur.lead;svg.setAttribute('aria-label',cur.title);
+  stepsEl.innerHTML=cur.steps.map((s,j)=>`<li><button type="button" data-j="${j}">${s[1]}</button></li>`).join('');
+  $('#extra').innerHTML=cur.extra||'';
+  document.querySelectorAll('#nav button').forEach((b,j)=>b.setAttribute('aria-current',j===i?'true':'false'));
+  seek.max=cur.dur;lastStep=-1;lastStatus='';seekTo(0)}
+function loop(now){const dt=Math.min(.05,(now-last)/1000)*speed;last=now;
+  if(playing&&cur){if(cur.tick)cur.tick(dt,t);t+=dt;if(t>=cur.dur){t=0;if(cur.reset)cur.reset();lastStep=-1}render()}
+  requestAnimationFrame(loop)}
+const setPlay=v=>{playing=v;playB.textContent=v?'Pausar':'Reproduzir'};
+
+$('#nav').innerHTML=SC.map(s=>`<button type="button" data-k="${s.key}">${s.name}</button>`).join('');
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.k});
+stepsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)seekTo(cur.steps[+b.dataset.j][0]+.01)});
+playB.addEventListener('click',()=>setPlay(!playing));
+$('#restart').addEventListener('click',()=>{seekTo(0);setPlay(true)});
+seek.addEventListener('pointerdown',()=>{dragging=true});
+addEventListener('pointerup',()=>{dragging=false});
+seek.addEventListener('input',()=>seekTo(+seek.value));
+$('#spd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.v;document.querySelectorAll('#spd button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'))});
+addEventListener('hashchange',()=>select(location.hash.slice(1)));
+const ro=new ResizeObserver(()=>{W=fig.clientWidth;H=fig.clientHeight;S=Math.max(20,Math.min(36,Math.min(W,H)*.07));mx=Math.max(64,S*1.7+8);mt=S*1.3+18;mb=S+36;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);render()});
+ro.observe(fig);
+setPlay(playing);
+select(location.hash.slice(1));
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
